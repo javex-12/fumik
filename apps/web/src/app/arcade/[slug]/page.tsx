@@ -7,6 +7,10 @@ import FumikGameShell from "@/components/FumikGameShell";
 import Game2048 from "@/components/games/Game2048";
 import GameSnake from "@/components/games/GameSnake";
 import GameSkyFlap from "@/components/games/GameSkyFlap";
+import GameMinesweeper from "@/components/games/GameMinesweeper";
+import GameWordle from "@/components/games/GameWordle";
+import GameMemory from "@/components/games/GameMemory";
+import GameTetris from "@/components/games/GameTetris";
 
 export default function ArcadePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -40,9 +44,13 @@ export default function ArcadePage({ params }: { params: Promise<{ slug: string 
         {resolvedSlug === "2048" && <Game2048 />}
         {resolvedSlug === "snake" && <GameSnake />}
         {resolvedSlug === "skyflap" && <GameSkyFlap />}
+        {resolvedSlug === "minesweeper" && <GameMinesweeper />}
+        {resolvedSlug === "wordguess" && <GameWordle />}
+        {resolvedSlug === "memory" && <GameMemory />}
+        {resolvedSlug === "tetris" && <GameTetris />}
 
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin pb-1 max-w-full">
-          <span className="text-[11px] font-semibold text-[#5e687a] shrink-0 mr-1">Switch game:</span>
+          <span className="text-[11px] font-semibold text-[#5e687a] shrink-0 mr-1">More games:</span>
           {ARCADE_GAMES.map((g) => (
             <Link
               key={g.id}

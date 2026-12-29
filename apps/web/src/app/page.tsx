@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ALL_GAMES, AVATARS } from "@fumik/shared/constants";
@@ -12,12 +12,14 @@ import GameArtwork from "@/components/GameArtwork";
 import FumikGameShell from "@/components/FumikGameShell";
 import ChessBoard from "@/components/games/ChessBoard";
 import Connect4Board from "@/components/games/Connect4Board";
+import CheckersBoard from "@/components/games/CheckersBoard";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Bot, Gamepad2, Play, Users, X } from "lucide-react";
+import { ArrowRight, Bot, Cpu, Flame, Gamepad2, Play, Search, Trophy, Users, X } from "lucide-react";
 
 const FILTERS = [
-  { id: "all", label: "All Games" },
+  { id: "all", label: "All (12)" },
   { id: "multiplayer", label: "Multiplayer" },
+  { id: "ai", label: "vs Smart AI" },
   { id: "strategy", label: "Strategy" },
   { id: "arcade", label: "Solo Arcade" },
 ] as const;
@@ -36,12 +38,24 @@ export default function HomePage() {
   } = useRealtime();
 
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [search, setSearch] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [socialOpen, setSocialOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftAvatar, setDraftAvatar] = useState(profileAvatar);
-  const [botGame, setBotGame] = useState<"chess" | "connect4" | null>(null);
+  const [botGame, setBotGame] = useState<"chess" | "connect4" | "checkers" | null>(null);
+  const [bests, setBests] = useState({ g2048: 0, snake: 0, tetris: 0, skyflap: 0, wordStreak: 0 });
+
+  useEffect(() => {
+    setBests({
+      g2048: Number(localStorage.getItem("fumik_best_2048") || 0),
+      snake: Number(localStorage.getItem("fumik_best_snake") || 0),
+      tetris: Number(localStorage.getItem("fumik_best_tetris") || 0),
+      skyflap: Number(localStorage.getItem("fumik_best_skyflap") || 0),
+      wordStreak: Number(localStorage.getItem("fumik_word_streak") || 0),
+    });
+  }, []);
 
   const openProfile = () => {
     setDraftName(profileName);
@@ -75,27 +89,33 @@ export default function HomePage() {
     await createAndJoinRoom(game.id as MultiplayerGameId);
   };
 
+  const q = search.trim().toLowerCase();
   const games = ALL_GAMES.filter((g) => {
+    if (q && !g.name.toLowerCase().includes(q) && !g.tagline.toLowerCase().includes(q)) return false;
     if (filter === "all") return true;
     if (filter === "multiplayer") return g.mode === "multiplayer";
+    if (filter === "ai") return Boolean(g.supportsBot);
     if (filter === "strategy") return g.category === "strategy";
     return g.mode === "arcade";
   });
 
   if (botGame) {
+    const title = botGame === "chess" ? "Chess" : botGame === "connect4" ? "Connect 4" : "Checkers";
     return (
       <FumikGameShell
-        title={botGame === "chess" ? "Chess" : "Connect 4"}
-        subtitle="Practice vs Fumik Bot"
+        title={title}
+        subtitle="Play vs Fumik Smart AI"
         onBack={() => setBotGame(null)}
         statusPill={
-          <span className="px-2 py-0.5 rounded-full bg-[#ff5c28]/15 text-[#ff5c28] text-[10px] font-bold uppercase">
-            Solo
+          <span className="px-2 py-0.5 rounded-full bg-[#ff5c28]/15 text-[#ff5c28] text-[10px] font-bold uppercase flex items-center gap-1">
+            <Cpu className="w-2.5 h-2.5" /> AI
           </span>
         }
       >
         <div className="flex-1 flex items-center justify-center">
-          {botGame === "chess" ? <ChessBoard mode="bot" /> : <Connect4Board mode="bot" />}
+          {botGame === "chess" && <ChessBoard mode="bot" />}
+          {botGame === "connect4" && <Connect4Board mode="bot" />}
+          {botGame === "checkers" && <CheckersBoard mode="bot" />}
         </div>
       </FumikGameShell>
     );
@@ -106,11 +126,11 @@ export default function HomePage() {
       <ToastCenter />
       <SocialDrawer open={socialOpen} onClose={() => setSocialOpen(false)} />
 
-      {/* Unified Top Bar */}
+      {/* Top Bar */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-[#07090e]/90 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[#ff5c28] flex items-center justify-center shadow-lg shadow-[#ff5c28]/20">
+            <div className="w-9 h-9 rounded-xl bg-[#ff5c28] flex items-center justify-center shadow-lg shadow-[#ff5c28]/25">
               <Gamepad2 className="w-5 h-5 text-[#0b0d12]" />
             </div>
             <div className="leading-none">
@@ -125,6 +145,16 @@ export default function HomePage() {
               </div>
             </div>
           </Link>
+
+          <div className="hidden md:flex flex-1 max-w-sm mx-4 relative">
+            <Search className="w-4 h-4 text-[#5e687a] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search 12 native games..."
+              className="w-full h-10 bg-[#0f131c] border border-white/[0.08] focus:border-[#ff5c28] rounded-xl pl-10 pr-4 text-xs text-white outline-none transition"
+            />
+          </div>
 
           <div className="flex items-center gap-2">
             <button
@@ -157,19 +187,18 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
-        {/* Clean Hero + Action Strip */}
-        <section className="fumik-panel rounded-3xl p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#ff5c28]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ff5c28]" />
-              Native Game Lounge
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-7">
+        {/* Hero */}
+        <section className="fumik-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff5c28]/15 border border-[#ff5c28]/25 text-[#ff865f] text-[11px] font-bold uppercase tracking-wider">
+              <Cpu className="w-3.5 h-3.5" /> 12 Built-in Games • Smart AI Opponents
             </div>
             <h1 className="text-3xl sm:text-5xl font-bold leading-[1.05] text-white">
-              One platform. Every game built right in.
+              One platform. Play friends or outsmart the AI.
             </h1>
             <p className="text-sm sm:text-[15px] text-[#8b95a7] leading-relaxed">
-              Play real-time Chess, Connect 4, Checkers, Canvas Scribble, and AI Trivia with friends — or jump into native solo arcade games with the same unified controls.
+              Every game runs natively inside Fumik with the same fast controls — Alpha-Beta AI for Chess, Connect 4 & Checkers, real-time multiplayer rooms, and instant solo classics.
             </p>
           </div>
 
@@ -199,10 +228,64 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Unified Game Grid */}
+        {/* Smart AI Spotlight + Personal Records */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 fumik-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5c28] flex items-center gap-1.5">
+                <Bot className="w-3.5 h-3.5" /> Instant Play vs Smart AI
+              </div>
+              <div className="text-sm sm:text-base font-bold text-white">
+                Alpha-Beta engines with Easy, Medium, Hard & Master modes
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["chess", "connect4", "checkers"] as const).map((id) => (
+                <button
+                  key={id}
+                  onClick={() => setBotGame(id)}
+                  className="px-3.5 py-2 rounded-xl fumik-btn-ghost hover:border-[#ff5c28] text-xs font-bold capitalize flex items-center gap-1.5"
+                >
+                  <Cpu className="w-3.5 h-3.5 text-[#ff5c28]" /> {id}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 fumik-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] flex items-center gap-1">
+                <Trophy className="w-3 h-3 text-[#ff5c28]" /> Your Best
+              </div>
+              <div className="text-xs text-[#8b95a7] mt-1 font-mono flex flex-wrap gap-x-3 gap-y-1">
+                <span>2048: <b className="text-white">{bests.g2048}</b></span>
+                <span>Snake: <b className="text-white">{bests.snake}</b></span>
+                <span>Stack: <b className="text-white">{bests.tetris}</b></span>
+              </div>
+            </div>
+            {bests.wordStreak > 0 && (
+              <div className="px-2.5 py-1.5 rounded-xl bg-[#ff5c28]/15 text-[#ff865f] text-xs font-bold flex items-center gap-1 shrink-0">
+                <Flame className="w-3.5 h-3.5" /> {bests.wordStreak}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Mobile Search */}
+        <div className="md:hidden relative">
+          <Search className="w-4 h-4 text-[#5e687a] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search 12 native games..."
+            className="w-full h-11 bg-[#0f131c] border border-white/[0.08] focus:border-[#ff5c28] rounded-xl pl-10 pr-4 text-xs text-white outline-none"
+          />
+        </div>
+
+        {/* Game Grid */}
         <section className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-white">Games</h2>
+            <h2 className="text-xl font-bold text-white">Game Library</h2>
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
               {FILTERS.map((f) => (
                 <button
@@ -228,6 +311,18 @@ export default function HomePage() {
               >
                 <div className="relative h-32 border-b border-white/[0.06] overflow-hidden">
                   <GameArtwork gameId={game.id} />
+                  <div className="absolute top-2.5 left-2.5 flex gap-1.5">
+                    {game.supportsBot && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#ff5c28] text-[#0b0d12] font-mono text-[10px] font-bold uppercase">
+                        AI
+                      </span>
+                    )}
+                    {game.requiresAI && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#18d88b] text-[#07110d] font-mono text-[10px] font-bold uppercase">
+                        Groq AI
+                      </span>
+                    )}
+                  </div>
                   <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-[#07090e]/85 border border-white/10 font-mono text-[10px] font-bold uppercase text-slate-300">
                     {game.mode === "arcade"
                       ? "Solo"
@@ -252,13 +347,13 @@ export default function HomePage() {
                       {game.mode === "arcade" ? "Play" : "Play Online"}
                     </button>
 
-                    {game.supportsBot && (game.id === "chess" || game.id === "connect4") && (
+                    {game.supportsBot && (game.id === "chess" || game.id === "connect4" || game.id === "checkers") && (
                       <button
-                        onClick={() => setBotGame(game.id as "chess" | "connect4")}
-                        className="h-9 w-9 rounded-xl fumik-btn-ghost flex items-center justify-center shrink-0"
-                        title="Practice vs Bot"
+                        onClick={() => setBotGame(game.id as "chess" | "connect4" | "checkers")}
+                        className="h-9 px-2.5 rounded-xl fumik-btn-ghost flex items-center justify-center gap-1 text-[11px] font-bold shrink-0"
+                        title="Play vs Smart AI"
                       >
-                        <Bot className="w-4 h-4" />
+                        <Bot className="w-3.5 h-3.5 text-[#ff5c28]" /> AI
                       </button>
                     )}
                   </div>
@@ -266,11 +361,17 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+
+          {games.length === 0 && (
+            <div className="fumik-panel rounded-2xl p-10 text-center text-sm text-[#8b95a7]">
+              No games match &ldquo;{search}&rdquo;.
+            </div>
+          )}
         </section>
       </main>
 
       <footer className="border-t border-white/[0.06] py-5 px-4 text-center text-[11px] text-[#5e687a]">
-        Fumik • Native multiplayer & arcade lounge
+        Fumik • 12 native games • Cloudflare Workers + Durable Objects + MongoDB
       </footer>
 
       {/* Profile Modal */}

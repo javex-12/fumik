@@ -1,25 +1,83 @@
 "use client";
 
-import { useState } from "react";
-import { Crown, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Crown, RotateCcw, Cpu } from "lucide-react";
 import type { Player } from "@fumik/shared/types";
+import {
+  applyChMove,
+  findBestCheckersMove,
+  getCheckersMoves,
+  type ChPiece,
+} from "@/lib/ai/checkersAI";
 
-interface CheckersProps {
-  state: any;
-  players: Player[];
-  myUserId: string;
-  onMove: (fromR: number, fromC: number, toR: number, toC: number) => void;
-  onRematch: () => void;
+function initialCheckersBoard(): ChPiece[][] {
+  const board: ChPiece[][] = Array.from({ length: 8 }, () => Array(8).fill(0));
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = 2;
+  for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = 1;
+  return board;
 }
 
-export default function CheckersBoard({ state, players, myUserId, onMove, onRematch }: CheckersProps) {
-  const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
+interface CheckersProps {
+  mode?: "online" | "bot";
+  state?: any;
+  players?: Player[];
+  myUserId?: string;
+  onMove?: (fromR: number, fromC: number, toR: number, toC: number) => void;
+  onRematch?: () => void;
+}
 
-  if (!state) return null;
-  const board: number[][] = state.board;
+export default function CheckersBoard({
+  mode = "online",
+  state,
+  players = [],
+  myUserId = "",
+  onMove,
+  onRematch,
+}: CheckersProps) {
+  const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
+  const [localBoard, setLocalBoard] = useState<ChPiece[][]>(initialCheckersBoard);
+  const [localTurn, setLocalTurn] = useState<1 | 2>(1);
+  const [localWinner, setLocalWinner] = useState<1 | 2 | null>(null);
+  const [depth, setDepth] = useState(4);
+
+  const board: number[][] = mode === "bot" ? localBoard : state?.board || initialCheckersBoard();
+  const turn: 1 | 2 = mode === "bot" ? localTurn : state?.turn || 1;
+  const status = mode === "bot" ? (localWinner ? "won" : "playing") : state?.status || "playing";
+  const winner = mode === "bot" ? localWinner : state?.winner;
+
   const mySide: 1 | 2 | "spectator" =
-    state.redUserId === myUserId ? 1 : state.blackUserId === myUserId ? 2 : "spectator";
-  const isMyTurn = state.status === "playing" && mySide === state.turn;
+    mode === "bot"
+      ? 1
+      : state?.redUserId === myUserId
+      ? 1
+      : state?.blackUserId === myUserId
+      ? 2
+      : "spectator";
+  const isMyTurn = status === "playing" && mySide === turn;
+
+  const countPieces = (b: number[][]) => {
+    let red = 0, black = 0;
+    for (const row of b) for (const p of row) {
+      if (p === 1 || p === 3) red++;
+      if (p === 2 || p === 4) black++;
+    }
+    return { red, black };
+  };
+
+  useEffect(() => {
+    if (mode !== "bot" || status !== "playing" || localTurn !== 2) return;
+    const t = window.setTimeout(() => {
+      const mv = findBestCheckersMove(localBoard, depth);
+      if (!mv) { setLocalWinner(1); return; }
+      const { board: next } = applyChMove(localBoard, mv);
+      setLocalBoard(next);
+      const c = countPieces(next);
+      if (c.red === 0) setLocalWinner(2);
+      else if (c.black === 0) setLocalWinner(1);
+      else setLocalTurn(1);
+    }, 320);
+    return () => window.clearTimeout(t);
+  }, [mode, status, localTurn, localBoard, depth]);
 
   const isMine = (piece: number) =>
     mySide === 1 ? piece === 1 || piece === 3 : mySide === 2 ? piece === 2 || piece === 4 : false;
@@ -33,7 +91,22 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
         return;
       }
       if (piece === 0) {
-        onMove(selected.r, selected.c, r, c);
+        if (mode === "bot") {
+          const legal = getCheckersMoves(localBoard, 1);
+          const match = legal.find(
+            (m) => m.fromR === selected.r && m.fromC === selected.c && m.toR === r && m.toC === c
+          );
+          if (match) {
+            const { board: next } = applyChMove(localBoard, match);
+            setLocalBoard(next);
+            const cnt = countPieces(next);
+            if (cnt.black === 0) setLocalWinner(1);
+            else if (cnt.red === 0) setLocalWinner(2);
+            else setLocalTurn(2);
+          }
+        } else {
+          onMove?.(selected.r, selected.c, r, c);
+        }
         setSelected(null);
         return;
       }
@@ -43,15 +116,46 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
     }
   };
 
-  const redPlayer = players.find((p) => p.userId === state.redUserId)?.name || "Red";
-  const blackPlayer = players.find((p) => p.userId === state.blackUserId)?.name || "Black";
+  const resetBot = () => {
+    setLocalBoard(initialCheckersBoard());
+    setLocalTurn(1);
+    setLocalWinner(null);
+    setSelected(null);
+  };
+
+  const counts = countPieces(board);
+  const redPlayer = mode === "bot" ? "You" : players.find((p) => p.userId === state?.redUserId)?.name || "Red";
+  const blackPlayer = mode === "bot" ? "Fumik AI" : players.find((p) => p.userId === state?.blackUserId)?.name || "Black";
 
   return (
     <div className="w-full max-w-[540px] mx-auto flex flex-col items-center gap-3">
+      {mode === "bot" && (
+        <div className="flex items-center gap-1.5 bg-[#0f131c] border border-white/[0.08] p-1 rounded-xl">
+          <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] flex items-center gap-1">
+            <Cpu className="w-3 h-3 text-[#ff5c28]" /> AI
+          </span>
+          {[
+            { label: "Easy", val: 2 },
+            { label: "Hard", val: 4 },
+            { label: "Master", val: 5 },
+          ].map((opt) => (
+            <button
+              key={opt.val}
+              onClick={() => setDepth(opt.val)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
+                depth === opt.val ? "bg-[#ff5c28] text-[#0b0d12]" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="w-full flex items-center justify-between gap-2">
         <div
           className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl border ${
-            state.turn === 1 && state.status === "playing"
+            turn === 1 && status === "playing"
               ? "bg-[#ff5c28]/15 border-[#ff5c28]/45"
               : "bg-white/[0.03] border-white/5"
           }`}
@@ -59,30 +163,28 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
           <span className="text-xs font-semibold text-white truncate flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-[#ff5c28]" /> {redPlayer}
           </span>
-          <span className="text-xs font-mono text-slate-300">{state.counts?.red ?? 12}</span>
+          <span className="text-xs font-mono text-slate-300">{counts.red}</span>
         </div>
         <div
           className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl border ${
-            state.turn === 2 && state.status === "playing"
+            turn === 2 && status === "playing"
               ? "bg-slate-200/15 border-slate-300/40"
               : "bg-white/[0.03] border-white/5"
           }`}
         >
           <span className="text-xs font-semibold text-white truncate flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-slate-800 border border-slate-400" /> {blackPlayer}
+            <span className="w-3 h-3 rounded-full bg-slate-200" /> {blackPlayer}
           </span>
-          <span className="text-xs font-mono text-slate-300">{state.counts?.black ?? 12}</span>
+          <span className="text-xs font-mono text-slate-300">{counts.black}</span>
         </div>
       </div>
 
       <div className="text-sm font-bold text-white text-center">
-        {state.status === "won"
-          ? `${state.winner === 1 ? redPlayer : blackPlayer} wins!`
-          : state.mustContinueFrom && isMyTurn
-          ? "Multi-jump! Capture again."
+        {status === "won"
+          ? `${winner === 1 ? redPlayer : blackPlayer} wins!`
           : isMyTurn
           ? "Your turn"
-          : `${state.turn === 1 ? redPlayer : blackPlayer}'s turn`}
+          : `${turn === 1 ? redPlayer : blackPlayer}'s turn`}
       </div>
 
       <div className="w-full aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-2xl no-select grid grid-cols-8 grid-rows-8">
@@ -105,12 +207,10 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
                 {(isRed || isBlack) && (
                   <span
                     className={`w-[76%] h-[76%] rounded-full flex items-center justify-center shadow-lg border-2 transition-transform ${
-                      isRed
-                        ? "bg-[#ff5c28] border-[#ff9b7a]"
-                        : "bg-slate-200 border-white"
+                      isRed ? "bg-[#ff5c28] border-[#ff9b7a]" : "bg-slate-200 border-white"
                     } ${isSel ? "scale-110" : ""}`}
                   >
-                    {isKing && <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />}
+                    {isKing && <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-[#0b0d12]" />}
                   </span>
                 )}
               </button>
@@ -119,12 +219,12 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
         )}
       </div>
 
-      {state.status === "won" && (
+      {(status === "won" || mode === "bot") && (
         <button
-          onClick={onRematch}
+          onClick={mode === "bot" ? resetBot : onRematch}
           className="px-5 py-2.5 rounded-xl fumik-btn-primary text-xs flex items-center gap-2"
         >
-          <RotateCcw className="w-4 h-4" /> Rematch
+          <RotateCcw className="w-4 h-4" /> {status === "won" ? "Play Again" : "Restart"}
         </button>
       )}
     </div>

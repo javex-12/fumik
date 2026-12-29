@@ -2,40 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { Flag, Handshake, RotateCcw, RefreshCw } from "lucide-react";
+import { Flag, Handshake, RotateCcw, RefreshCw, Cpu } from "lucide-react";
 import type { Player } from "@fumik/shared/types";
+import { findBestChessMove, type AIDifficulty } from "@/lib/ai/chessAI";
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: "♙", wn: "♘", wb: "♗", wr: "♖", wq: "♕", wk: "♔",
   bp: "♟", bn: "♞", bb: "♝", br: "♜", bq: "♛", bk: "♚",
 };
 
-const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-
 function formatClock(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(s / 60);
   const rem = s % 60;
   return `${m}:${rem.toString().padStart(2, "0")}`;
-}
-
-function pickBotMove(chess: Chess): { from: string; to: string; promotion?: string } | null {
-  const moves = chess.moves({ verbose: true });
-  if (!moves.length) return null;
-  let best = moves[0];
-  let bestScore = -999;
-  for (const m of moves) {
-    let score = Math.random() * 0.6;
-    if (m.captured) score += PIECE_VALUE[m.captured] * 10;
-    if (m.promotion) score += 8;
-    if (m.san.includes("#")) score += 1000;
-    else if (m.san.includes("+")) score += 3;
-    if (score > bestScore) {
-      bestScore = score;
-      best = m;
-    }
-  }
-  return { from: best.from, to: best.to, promotion: best.promotion || "q" };
 }
 
 interface ChessBoardProps {
@@ -65,6 +45,8 @@ export default function ChessBoard({
   const [flipped, setFlipped] = useState(false);
   const [pendingPromo, setPendingPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [displayClocks, setDisplayClocks] = useState<{ w: number; b: number }>({ w: 0, b: 0 });
+  const [difficulty, setDifficulty] = useState<AIDifficulty>("hard");
+  const [evalHint, setEvalHint] = useState<number>(0);
 
   const fen = mode === "online" ? state?.fen || new Chess().fen() : localChess.fen();
   const chess = useMemo(() => new Chess(fen), [fen]);
@@ -105,15 +87,16 @@ export default function ChessBoard({
     return () => window.clearInterval(id);
   }, [mode, state]);
 
-  // Bot reply
+  // Smart Alpha-Beta Bot reply
   useEffect(() => {
     if (mode !== "bot") return;
     if (chess.isGameOver() || chess.turn() !== "b") return;
     const t = window.setTimeout(() => {
-      const next = new Chess(chess.fen());
-      const bot = pickBotMove(next);
+      const bot = findBestChessMove(chess.fen(), difficulty);
       if (bot) {
-        const mv = next.move(bot);
+        setEvalHint(bot.evalScore);
+        const next = new Chess(chess.fen());
+        const mv = next.move({ from: bot.from, to: bot.to, promotion: bot.promotion });
         if (mv) {
           setLocalChess(next);
           setLocalLastMove({ from: mv.from, to: mv.to });
@@ -123,9 +106,9 @@ export default function ChessBoard({
           }
         }
       }
-    }, 350);
+    }, 280);
     return () => window.clearTimeout(t);
-  }, [mode, chess]);
+  }, [mode, chess, difficulty]);
 
   const legalTargets = useMemo(() => {
     if (!selected) return new Set<string>();
@@ -370,6 +353,28 @@ export default function ChessBoard({
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</div>
           <div className="text-sm font-bold text-white">{statusText}</div>
         </div>
+
+        {mode === "bot" && (
+          <div className="space-y-2 pt-1 border-t border-white/[0.06]">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8b95a7]">
+              <span className="flex items-center gap-1"><Cpu className="w-3 h-3 text-[#ff5c28]" /> AI Strength</span>
+              <span className="font-mono text-[#ff5c28]">{evalHint > 0 ? `+${(evalHint / 100).toFixed(1)}` : (evalHint / 100).toFixed(1)}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {(["easy", "medium", "hard", "master"] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDifficulty(d)}
+                  className={`py-1.5 rounded-lg text-[10px] font-bold capitalize transition ${
+                    difficulty === d ? "bg-[#ff5c28] text-[#0b0d12]" : "bg-white/5 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {mode === "online" && state?.drawOfferBy && state.drawOfferBy !== myColor && !isGameOver && (
           <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 space-y-2">

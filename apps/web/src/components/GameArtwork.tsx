@@ -166,6 +166,111 @@ export default function GameArtwork({ gameId }: { gameId: string }) {
         </svg>
       );
 
+    case "minesweeper":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {[0, 1, 2].map((r) =>
+            [0, 1, 2, 3, 4].map((c) => {
+              const x = 58 + c * 26;
+              const y = 20 + r * 26;
+              const isOpen = (r === 0 && c < 3) || (r === 1 && c < 2);
+              const isFlag = r === 1 && c === 2;
+              return (
+                <g key={`${r}-${c}`}>
+                  <rect x={x} y={y} width="22" height="22" rx="5" fill={isOpen ? "#111622" : "#1c2434"} stroke="rgba(255,255,255,0.06)" />
+                  {isOpen && r === 0 && c === 2 && <text x={x + 11} y={y + 15} textAnchor="middle" fontSize="11" fontWeight="800" fill="#18d88b" fontFamily="monospace">1</text>}
+                  {isOpen && r === 1 && c === 1 && <text x={x + 11} y={y + 15} textAnchor="middle" fontSize="11" fontWeight="800" fill="#ff5c28" fontFamily="monospace">2</text>}
+                  {isFlag && <polygon points={`${x + 8},${y + 5} ${x + 17},${y + 9} ${x + 8},${y + 13}`} fill="#ff5c28" />}
+                  {isFlag && <rect x={x + 7} y={y + 5} width="2" height="12" rx="1" fill="#e2e8f0" />}
+                </g>
+              );
+            })
+          )}
+        </svg>
+      );
+
+    case "wordguess":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {["F", "U", "M", "I", "K"].map((ch, i) => (
+            <g key={i}>
+              <rect
+                x={42 + i * 32}
+                y="28"
+                width="27"
+                height="27"
+                rx="6"
+                fill={i === 0 || i === 4 ? "#18d88b" : i === 2 ? "#ff5c28" : "#1c2434"}
+              />
+              <text
+                x={55.5 + i * 32}
+                y="46"
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="800"
+                fill={i === 0 || i === 4 || i === 2 ? "#0b0d12" : "#f8fafc"}
+                fontFamily="monospace"
+              >
+                {ch}
+              </text>
+            </g>
+          ))}
+          {[0, 1, 2, 3, 4].map((i) => (
+            <rect key={i} x={42 + i * 32} y="64" width="27" height="27" rx="6" fill="#131926" stroke="rgba(255,255,255,0.08)" />
+          ))}
+        </svg>
+      );
+
+    case "memory":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {[0, 1].map((r) =>
+            [0, 1, 2, 3].map((c) => {
+              const x = 52 + c * 35;
+              const y = 20 + r * 44;
+              const match = (r === 0 && c === 1) || (r === 1 && c === 2);
+              return (
+                <g key={`${r}-${c}`}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width="28"
+                    height="36"
+                    rx="7"
+                    fill={match ? "#ff5c28" : "#172030"}
+                    stroke="rgba(255,255,255,0.08)"
+                  />
+                  {match && <circle cx={x + 14} cy={y + 18} r="6" fill="#0b0d12" />}
+                  {!match && <circle cx={x + 14} cy={y + 18} r="4" fill="rgba(255,255,255,0.12)" />}
+                </g>
+              );
+            })
+          )}
+        </svg>
+      );
+
+    case "tetris":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="74" y="10" width="92" height="100" rx="10" fill="#111622" stroke="rgba(255,255,255,0.08)" />
+          {/* T piece falling */}
+          <rect x="108" y="24" width="16" height="16" rx="4" fill="#ff5c28" />
+          <rect x="92" y="40" width="16" height="16" rx="4" fill="#ff5c28" />
+          <rect x="108" y="40" width="16" height="16" rx="4" fill="#ff5c28" />
+          <rect x="124" y="40" width="16" height="16" rx="4" fill="#ff5c28" />
+          {/* Bottom stack */}
+          <rect x="82" y="88" width="16" height="16" rx="4" fill="#18d88b" />
+          <rect x="98" y="88" width="16" height="16" rx="4" fill="#18d88b" />
+          <rect x="114" y="88" width="16" height="16" rx="4" fill="#334155" />
+          <rect x="130" y="88" width="16" height="16" rx="4" fill="#334155" />
+          <rect x="146" y="88" width="16" height="16" rx="4" fill="#334155" />
+        </svg>
+      );
+
     default:
       return <div className="w-full h-full bg-[#0b0f17]" />;
   }

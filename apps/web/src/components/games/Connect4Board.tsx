@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Cpu } from "lucide-react";
 import type { Player } from "@fumik/shared/types";
+import { findBestConnect4Col, type C4Difficulty } from "@/lib/ai/connect4AI";
 
 const ROWS = 6;
 const COLS = 7;
@@ -84,6 +85,7 @@ export default function Connect4Board({
   const [localWinner, setLocalWinner] = useState<1 | 2 | "draw" | null>(null);
   const [localWinCells, setLocalWinCells] = useState<[number, number][]>([]);
   const [hoverCol, setHoverCol] = useState<number | null>(null);
+  const [difficulty, setDifficulty] = useState<C4Difficulty>("hard");
 
   const board: Cell[][] = mode === "online" ? state?.board || createBoard() : localBoard;
   const turn: 1 | 2 = mode === "online" ? state?.turn || 1 : localTurn;
@@ -105,7 +107,7 @@ export default function Connect4Board({
   useEffect(() => {
     if (mode !== "bot" || isOver || localTurn !== 2) return;
     const t = window.setTimeout(() => {
-      const col = pickBotCol(localBoard);
+      const col = findBestConnect4Col(localBoard, difficulty, 2);
       const res = dropInCol(localBoard, col, 2);
       if (!res) return;
       setLocalBoard(res.board);
@@ -118,9 +120,9 @@ export default function Connect4Board({
       } else {
         setLocalTurn(1);
       }
-    }, 400);
+    }, 320);
     return () => window.clearTimeout(t);
-  }, [mode, isOver, localTurn, localBoard]);
+  }, [mode, isOver, localTurn, localBoard, difficulty]);
 
   const handleCol = (col: number) => {
     if (!canPlay) return;
@@ -176,7 +178,26 @@ export default function Connect4Board({
         </div>
       </div>
 
-      <div className="text-sm font-bold text-center text-white">
+      {mode === "bot" && (
+        <div className="flex items-center gap-1.5 bg-[#0f131c] border border-white/[0.08] p-1 rounded-xl">
+          <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] flex items-center gap-1">
+            <Cpu className="w-3 h-3 text-[#ff5c28]" /> AI
+          </span>
+          {(["easy", "medium", "hard", "master"] as const).map((d) => (
+            <button
+              key={d}
+              onClick={() => setDifficulty(d)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold capitalize transition ${
+                difficulty === d ? "bg-[#ff5c28] text-[#0b0d12]" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="text-sm font-bold text-white text-center">
         {winner === "draw"
           ? "It's a draw!"
           : winner === 1
