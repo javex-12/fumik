@@ -1,5 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#07090e"/>
-  <rect x="48" y="48" width="416" height="416" rx="88" fill="#ff5c28"/>
-  <path d="M168 164h176v48H220v44h100v46H220v86h-52V164z" fill="#07090e"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141a26"/>
+      <stop offset="100%" stop-color="#07090e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8559"/>
+      <stop offset="55%" stop-color="#ff5c28"/>
+      <stop offset="100%" stop-color="#d93b0f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#ff5c28" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ff5c28" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="118" fill="url(#glow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  <!-- Stylized geometric F + Play bolt emblem -->
+  <path d="M148 128h236l-36 72H224v52h104l-32 68h-72v96l-76-38V128z" fill="url(#accent)"/>
+  <circle cx="352" cy="352" r="26" fill="#18d88b"/>
 </svg>

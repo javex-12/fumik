@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-[#07090e] text-slate-50 antialiased overscroll-none selection:bg-[#ff5c28]/30">
+      <body className="min-h-dvh bg-[#07090e] text-slate-50 antialiased selection:bg-[#ff5c28]/30">
         <RealtimeProvider>{children}</RealtimeProvider>
         <script
           dangerouslySetInnerHTML={{

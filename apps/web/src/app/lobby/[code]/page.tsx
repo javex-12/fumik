@@ -11,6 +11,7 @@ import SocialDrawer from "@/components/SocialDrawer";
 import FumikGameShell from "@/components/FumikGameShell";
 import GameArtwork from "@/components/GameArtwork";
 import PreGameModal from "@/components/PreGameModal";
+import WinCelebration from "@/components/WinCelebration";
 import ChessBoard from "@/components/games/ChessBoard";
 import Connect4Board from "@/components/games/Connect4Board";
 import CheckersBoard from "@/components/games/CheckersBoard";
@@ -123,6 +124,33 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
   const sendInput = (data: any) => sendRoom({ type: "game:input", data });
   const rematch = () => sendRoom({ type: "game:rematch" });
 
+  // Smart filtering based on how many connected players are in the room
+  const playerCount = connectedPlayers.length;
+  const compatibleGames = ROOM_GAMES.filter((g) => g.maxPlayers >= playerCount);
+  const incompatibleGames = ROOM_GAMES.filter((g) => g.maxPlayers < playerCount);
+  const activeTooSmall = activeMeta ? activeMeta.maxPlayers < playerCount : false;
+
+  // Determine winner across all 12 game engines for the celebration overlay
+  let winnerUserId: string | undefined;
+  let isDrawGame = false;
+  if (room.gameStatus === "gameover" && room.gameState) {
+    const gs = room.gameState;
+    if (room.currentGame === "chess") {
+      if (gs.winner === "draw") isDrawGame = true;
+      else winnerUserId = gs.winner === "w" ? gs.whiteUserId : gs.blackUserId;
+    } else if (room.currentGame === "connect4") {
+      if (gs.winner === "draw") isDrawGame = true;
+      else winnerUserId = gs.winnerUserId || gs.playerOrder?.[Number(gs.winner) - 1];
+    } else if (room.currentGame === "checkers") {
+      winnerUserId = gs.winner === 1 ? gs.redUserId : gs.blackUserId;
+    } else if (gs.winnerUserId) {
+      winnerUserId = gs.winnerUserId;
+    } else {
+      winnerUserId = [...room.players].sort((a, b) => b.score - a.score)[0]?.userId;
+    }
+  }
+  const winnerPlayer = winnerUserId ? room.players.find((p) => p.userId === winnerUserId) : undefined;
+
   const toggleReady = () => {
     const next = !me?.isReady;
     if (next) sfx.ready();
@@ -202,6 +230,19 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-[#ff5c28]">Everyone Ready</div>
           <div className="font-display text-8xl font-bold text-white">{countdown > 0 ? countdown : "GO!"}</div>
         </div>
+      )}
+
+      {/* Win State Celebration Overlay */}
+      {room.gameStatus === "gameover" && (
+        <WinCelebration
+          winnerName={winnerPlayer?.name || "Champion"}
+          winnerAvatar={winnerPlayer?.avatar}
+          gameName={activeMeta?.name || "Game"}
+          isDraw={isDrawGame}
+          leaderboard={room.players}
+          onRematch={rematch}
+          onBackToLobby={isHost ? () => sendRoom({ type: "game:abort" }) : undefined}
+        />
       )}
 
       {isPlaying ? (
@@ -361,9 +402,16 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
             </div>
 
             <div className="fumik-panel rounded-3xl p-5 space-y-4">
-              <h2 className="text-base font-bold text-white">{isHost ? "Select Game" : "Current Game"}</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-white">
+                  {isHost ? "Select Game" : "Current Game"}
+                </h2>
+                <span className="text-[11px] font-semibold text-[#18d88b]">
+                  {compatibleGames.length} fit{compatibleGames.length === 1 ? "s" : ""} {playerCount}P
+                </span>
+              </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {ROOM_GAMES.map((g) => {
+                {compatibleGames.map((g) => {
                   const selected = (room.currentGame || initialGame) === g.id;
                   return (
                     <button
@@ -385,6 +433,24 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                   );
                 })}
               </div>
+
+              {incompatibleGames.length > 0 && (
+                <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#5e687a]">
+                    Too many players ({playerCount} in room)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {incompatibleGames.map((g) => (
+                      <span
+                        key={g.id}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.05] text-[10px] text-[#5e687a]"
+                      >
+                        {g.name} (max {g.maxPlayers}P)
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -428,6 +494,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
 
               {isHost && (
                 <button
+                  disabled={activeTooSmall}
                   onClick={() =>
                     sendRoom({
                       type: "game:start",
@@ -435,9 +502,10 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                       options: room.currentGame === "chess" ? { timeControlMinutes: chessMinutes } : {},
                     })
                   }
-                  className="w-full h-10 rounded-xl fumik-btn-ghost text-xs flex items-center justify-center gap-1.5"
+                  className="w-full h-10 rounded-xl fumik-btn-ghost text-xs flex items-center justify-center gap-1.5 disabled:opacity-40"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Force Start Now
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  {activeTooSmall ? `Pick a game for ${playerCount}P` : "Force Start Now"}
                 </button>
               )}
             </div>
