@@ -442,6 +442,25 @@ export class GameRoom extends DurableObject<Env> {
         break;
       }
 
+      case 'player:ready': {
+        if (player) {
+          player.isReady = Boolean(msg.ready);
+          await this.persist();
+          this.broadcastRoomState();
+          const connected = this.room.players.filter((p) => p.isConnected);
+          if (connected.length > 0 && connected.every((p) => p.isReady) && this.room.gameStatus === 'lobby') {
+            this.broadcastEvent('room:all_ready', { gameType: this.room.currentGame || 'chess' });
+          }
+        }
+        break;
+      }
+
+      case 'room:nudge': {
+        if (!player?.isHost) return;
+        this.broadcastEvent('room:nudge', { fromName: player.name });
+        break;
+      }
+
       case 'chat:send': {
         if (!player) return;
         const text = String(msg.message || '').trim().slice(0, 280);

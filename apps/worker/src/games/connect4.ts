@@ -1,26 +1,36 @@
 import type { Player } from '@fumik/shared/types';
 
-export const C4_ROWS = 6;
-export const C4_COLS = 7;
-
 export interface Connect4State {
-  board: (0 | 1 | 2)[][]; // 0 empty, 1 red, 2 yellow
-  turn: 1 | 2;
-  player1UserId: string;
-  player2UserId: string;
+  rows: number;
+  cols: number;
+  board: number[][]; // 0 empty, 1..6 player slot
+  turn: number; // 1..playerOrder.length
+  playerOrder: string[]; // userIds in turn order
   status: 'playing' | 'won' | 'draw';
-  winner: 1 | 2 | 'draw' | null;
+  winner: number | 'draw' | null;
+  winnerUserId?: string;
   winCells: [number, number][];
   lastDrop: { row: number; col: number } | null;
 }
 
+export function getConnect4Dims(playerCount: number): { rows: number; cols: number } {
+  if (playerCount <= 2) return { rows: 6, cols: 7 };
+  if (playerCount === 3) return { rows: 7, cols: 9 };
+  if (playerCount === 4) return { rows: 8, cols: 10 };
+  return { rows: 9, cols: 12 }; // 5–6+ players
+}
+
 export function initConnect4State(players: Player[]): Connect4State {
-  const active = players.filter((p) => p.isConnected).slice(0, 2);
+  const active = players.filter((p) => p.isConnected).slice(0, 6);
+  const playerOrder = (active.length ? active : players.slice(0, 2)).map((p) => p.userId);
+  const { rows, cols } = getConnect4Dims(playerOrder.length);
+
   return {
-    board: Array.from({ length: C4_ROWS }, () => Array(C4_COLS).fill(0)),
+    rows,
+    cols,
+    board: Array.from({ length: rows }, () => Array(cols).fill(0)),
     turn: 1,
-    player1UserId: active[0]?.userId ?? players[0]?.userId ?? '',
-    player2UserId: active[1]?.userId ?? players[1]?.userId ?? '',
+    playerOrder,
     status: 'playing',
     winner: null,
     winCells: [],
@@ -28,7 +38,14 @@ export function initConnect4State(players: Player[]): Connect4State {
   };
 }
 
-function findWinCells(board: (0 | 1 | 2)[][], row: number, col: number, color: 1 | 2): [number, number][] | null {
+function findWinCells(
+  board: number[][],
+  rows: number,
+  cols: number,
+  row: number,
+  col: number,
+  slot: number
+): [number, number][] | null {
   const dirs: [number, number][] = [
     [0, 1],
     [1, 0],
@@ -41,7 +58,7 @@ function findWinCells(board: (0 | 1 | 2)[][], row: number, col: number, color: 1
     for (const sign of [1, -1]) {
       let r = row + dr * sign;
       let c = col + dc * sign;
-      while (r >= 0 && r < C4_ROWS && c >= 0 && c < C4_COLS && board[r][c] === color) {
+      while (r >= 0 && r < rows && c >= 0 && c < cols && board[r][c] === slot) {
         cells.push([r, c]);
         r += dr * sign;
         c += dc * sign;
@@ -59,17 +76,17 @@ export function applyConnect4Input(
 ): { state: Connect4State; changed: boolean; error?: string; gameOver?: boolean; winnerUserId?: string } {
   if (state.status !== 'playing') return { state, changed: false };
   const col = Number(input?.col);
-  if (!Number.isInteger(col) || col < 0 || col >= C4_COLS) {
+  if (!Number.isInteger(col) || col < 0 || col >= state.cols) {
     return { state, changed: false, error: 'Invalid column.' };
   }
 
-  const slot: 1 | 2 | null =
-    state.player1UserId === userId ? 1 : state.player2UserId === userId ? 2 : null;
-  if (!slot) return { state, changed: false, error: 'You are spectating.' };
+  const slotIndex = state.playerOrder.indexOf(userId);
+  if (slotIndex === -1) return { state, changed: false, error: 'You are spectating.' };
+  const slot = slotIndex + 1;
   if (slot !== state.turn) return { state, changed: false, error: 'Not your turn.' };
 
   let targetRow = -1;
-  for (let r = C4_ROWS - 1; r >= 0; r--) {
+  for (let r = state.rows - 1; r >= 0; r--) {
     if (state.board[r][col] === 0) {
       targetRow = r;
       break;
@@ -80,20 +97,22 @@ export function applyConnect4Input(
   const board = state.board.map((r) => [...r]);
   board[targetRow][col] = slot;
 
-  const winCells = findWinCells(board, targetRow, col, slot);
+  const winCells = findWinCells(board, state.rows, state.cols, targetRow, col, slot);
   if (winCells) {
+    const winnerUserId = state.playerOrder[slot - 1];
     return {
       state: {
         ...state,
         board,
         status: 'won',
         winner: slot,
+        winnerUserId,
         winCells,
         lastDrop: { row: targetRow, col },
       },
       changed: true,
       gameOver: true,
-      winnerUserId: slot === 1 ? state.player1UserId : state.player2UserId,
+      winnerUserId,
     };
   }
 
@@ -106,11 +125,12 @@ export function applyConnect4Input(
     };
   }
 
+  const nextTurn = (slot % state.playerOrder.length) + 1;
   return {
     state: {
       ...state,
       board,
-      turn: slot === 1 ? 2 : 1,
+      turn: nextTurn,
       lastDrop: { row: targetRow, col },
     },
     changed: true,

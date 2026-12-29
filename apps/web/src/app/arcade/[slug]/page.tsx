@@ -1,9 +1,10 @@
 "use client";
 
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ARCADE_GAMES, getGameMeta } from "@fumik/shared/constants";
 import FumikGameShell from "@/components/FumikGameShell";
+import PreGameModal from "@/components/PreGameModal";
 import Game2048 from "@/components/games/Game2048";
 import GameSnake from "@/components/games/GameSnake";
 import GameSkyFlap from "@/components/games/GameSkyFlap";
@@ -11,11 +12,20 @@ import GameMinesweeper from "@/components/games/GameMinesweeper";
 import GameWordle from "@/components/games/GameWordle";
 import GameMemory from "@/components/games/GameMemory";
 import GameTetris from "@/components/games/GameTetris";
+import { BookOpen } from "lucide-react";
 
 export default function ArcadePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const resolvedSlug = slug === "hextris" ? "snake" : slug === "clumsy-bird" ? "skyflap" : slug;
   const game = getGameMeta(resolvedSlug);
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  useEffect(() => {
+    if (!resolvedSlug) return;
+    if (localStorage.getItem(`fumik_skip_rules_${resolvedSlug}`) !== "1") {
+      setRulesOpen(true);
+    }
+  }, [resolvedSlug]);
 
   if (!game || game.mode !== "arcade") {
     return (
@@ -39,7 +49,24 @@ export default function ArcadePage({ params }: { params: Promise<{ slug: string 
           Solo
         </span>
       }
+      rightSlot={
+        <button
+          onClick={() => setRulesOpen(true)}
+          className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+          title="Rules"
+        >
+          <BookOpen className="w-4 h-4" />
+        </button>
+      }
     >
+      <PreGameModal
+        open={rulesOpen}
+        gameId={resolvedSlug}
+        mode="solo"
+        onClose={() => setRulesOpen(false)}
+        onReady={() => setRulesOpen(false)}
+      />
+
       <div className="flex-1 flex flex-col items-center justify-center gap-8">
         {resolvedSlug === "2048" && <Game2048 />}
         {resolvedSlug === "snake" && <GameSnake />}

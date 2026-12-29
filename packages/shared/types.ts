@@ -82,6 +82,8 @@ export type ClientRoomMessage =
   | { type: 'room:join'; userId: string; name: string; avatar: string; isHost?: boolean; initialGame?: MultiplayerGameId }
   | { type: 'room:leave' }
   | { type: 'player:preferences'; niche: string; difficulty: 'easy' | 'medium' | 'hard' }
+  | { type: 'player:ready'; ready: boolean }
+  | { type: 'room:nudge' }
   | { type: 'chat:send'; message: string }
   | { type: 'game:select'; gameType: MultiplayerGameId }
   | { type: 'game:start'; gameType?: MultiplayerGameId; options?: Record<string, any> }
