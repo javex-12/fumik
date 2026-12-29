@@ -238,7 +238,7 @@ export default function ChessBoard({
       <div
         className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition ${
           active
-            ? "bg-emerald-500/10 border-emerald-500/40"
+            ? "bg-[#ff5c28]/15 border-[#ff5c28]/45"
             : "bg-white/[0.03] border-white/5"
         }`}
       >
@@ -258,7 +258,7 @@ export default function ChessBoard({
         {mode === "online" && state?.timeControlMs > 0 && (
           <span
             className={`font-mono text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg ${
-              active ? "bg-emerald-500 text-slate-950" : "bg-black/40 text-slate-300"
+              active ? "bg-[#ff5c28] text-[#0b0d12]" : "bg-black/40 text-slate-300"
             }`}
           >
             {formatClock(displayClocks[color])}
@@ -292,16 +292,16 @@ export default function ChessBoard({
                     type="button"
                     onClick={() => handleSquareClick(sq)}
                     className={`relative flex items-center justify-center w-full h-full transition-colors ${
-                      isLight ? "bg-[#d8d3c8]" : "bg-[#5d7a64]"
-                    } ${isLast ? "!bg-amber-300/60" : ""} ${isSel ? "!bg-emerald-400/75" : ""} ${
-                      isKingInCheck ? "!bg-rose-500/80" : ""
+                      isLight ? "bg-[#222a3a]" : "bg-[#111622]"
+                    } ${isLast ? "!bg-[#ff5c28]/35" : ""} ${isSel ? "!bg-[#ff5c28]/60" : ""} ${
+                      isKingInCheck ? "!bg-rose-500/75" : ""
                     }`}
                     aria-label={sq}
                   >
                     {fIdx === 0 && (
                       <span
                         className={`absolute top-0.5 left-1 text-[9px] font-bold pointer-events-none ${
-                          isLight ? "text-[#5d7a64]" : "text-[#d8d3c8]"
+                          isLight ? "text-[#64748b]" : "text-[#475569]"
                         }`}
                       >
                         {rank}
@@ -310,7 +310,7 @@ export default function ChessBoard({
                     {rIdx === 7 && (
                       <span
                         className={`absolute bottom-0.5 right-1 text-[9px] font-bold pointer-events-none ${
-                          isLight ? "text-[#5d7a64]" : "text-[#d8d3c8]"
+                          isLight ? "text-[#64748b]" : "text-[#475569]"
                         }`}
                       >
                         {file}
@@ -318,10 +318,10 @@ export default function ChessBoard({
                     )}
 
                     {isTarget && !piece && (
-                      <span className="w-[26%] h-[26%] rounded-full bg-slate-900/35 pointer-events-none" />
+                      <span className="w-[24%] h-[24%] rounded-full bg-[#ff5c28]/70 pointer-events-none" />
                     )}
                     {isTarget && piece && (
-                      <span className="absolute inset-1 rounded-full border-4 border-slate-900/35 pointer-events-none" />
+                      <span className="absolute inset-1 rounded-full border-4 border-[#ff5c28]/70 pointer-events-none" />
                     )}
 
                     {piece && (
@@ -402,14 +402,14 @@ export default function ChessBoard({
           {mode === "bot" ? (
             <button
               onClick={resetBot}
-              className="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+              className="flex-1 py-2 px-3 rounded-xl fumik-btn-primary text-xs flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> New Game
             </button>
           ) : isGameOver ? (
             <button
               onClick={onRematch}
-              className="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+              className="flex-1 py-2 px-3 rounded-xl fumik-btn-primary text-xs flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Rematch
             </button>

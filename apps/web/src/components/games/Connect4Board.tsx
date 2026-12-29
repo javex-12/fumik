@@ -159,20 +159,20 @@ export default function Connect4Board({
       <div className="w-full flex items-center justify-between gap-3">
         <div
           className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-xl border transition ${
-            turn === 1 && !isOver ? "bg-rose-500/15 border-rose-500/50" : "bg-white/[0.03] border-white/5"
+            turn === 1 && !isOver ? "bg-[#ff5c28]/15 border-[#ff5c28]/50" : "bg-white/[0.03] border-white/5"
           }`}
         >
-          <span className="w-3.5 h-3.5 rounded-full bg-rose-500 shrink-0" />
+          <span className="w-3.5 h-3.5 rounded-full bg-[#ff5c28] shrink-0" />
           <span className="text-xs sm:text-sm font-semibold text-white truncate">{p1Name}</span>
         </div>
 
         <div
           className={`flex-1 flex items-center justify-end gap-2 px-3 py-2 rounded-xl border transition ${
-            turn === 2 && !isOver ? "bg-amber-400/15 border-amber-400/50" : "bg-white/[0.03] border-white/5"
+            turn === 2 && !isOver ? "bg-slate-200/15 border-slate-200/45" : "bg-white/[0.03] border-white/5"
           }`}
         >
           <span className="text-xs sm:text-sm font-semibold text-white truncate">{p2Name}</span>
-          <span className="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0" />
+          <span className="w-3.5 h-3.5 rounded-full bg-slate-200 shrink-0" />
         </div>
       </div>
 
@@ -188,7 +188,7 @@ export default function Connect4Board({
           : `${turn === 1 ? p1Name : p2Name}'s turn`}
       </div>
 
-      <div className="w-full rounded-3xl bg-[#162a5a] border border-blue-400/20 p-2.5 sm:p-4 shadow-2xl no-select">
+      <div className="w-full rounded-3xl bg-[#141a26] border border-white/10 p-2.5 sm:p-4 shadow-2xl no-select">
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
           {Array.from({ length: ROWS }).map((_, r) =>
             Array.from({ length: COLS }).map((__, c) => {
@@ -204,12 +204,12 @@ export default function Connect4Board({
                   onMouseLeave={() => setHoverCol(null)}
                   className={`aspect-square rounded-full transition-all duration-200 relative ${
                     val === 1
-                      ? "bg-gradient-to-br from-rose-400 to-rose-600 shadow-inner"
+                      ? "bg-[#ff5c28] shadow-[inset_0_-3px_0_rgba(0,0,0,0.25)]"
                       : val === 2
-                      ? "bg-gradient-to-br from-amber-300 to-amber-500 shadow-inner"
+                      ? "bg-slate-200 shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)]"
                       : isHover
-                      ? "bg-[#0d1938] ring-2 ring-white/30"
-                      : "bg-[#091229]"
+                      ? "bg-[#0a0e16] ring-2 ring-[#ff5c28]/50"
+                      : "bg-[#0a0e16]"
                   } ${isWin ? "ring-4 ring-white scale-105" : ""}`}
                   aria-label={`Column ${c + 1}`}
                 />
@@ -222,7 +222,7 @@ export default function Connect4Board({
       {(isOver || mode === "bot") && (
         <button
           onClick={mode === "bot" ? resetBot : onRematch}
-          className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-lg"
+          className="px-5 py-2.5 rounded-xl fumik-btn-primary text-xs sm:text-sm flex items-center gap-2 shadow-lg"
         >
           <RotateCcw className="w-4 h-4" /> {isOver ? "Play Again" : "Restart"}
         </button>

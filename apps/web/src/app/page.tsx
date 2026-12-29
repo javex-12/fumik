@@ -8,25 +8,18 @@ import type { GameMeta, MultiplayerGameId } from "@fumik/shared/types";
 import { useRealtime } from "@/lib/realtime";
 import ToastCenter from "@/components/ToastCenter";
 import SocialDrawer from "@/components/SocialDrawer";
+import GameArtwork from "@/components/GameArtwork";
+import FumikGameShell from "@/components/FumikGameShell";
 import ChessBoard from "@/components/games/ChessBoard";
 import Connect4Board from "@/components/games/Connect4Board";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowRight,
-  Bot,
-  Gamepad2,
-  Play,
-  Sparkles,
-  Users,
-  X,
-  Zap,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Bot, Gamepad2, Play, Users, X } from "lucide-react";
 
-const TABS = [
+const FILTERS = [
   { id: "all", label: "All Games" },
+  { id: "multiplayer", label: "Multiplayer" },
   { id: "strategy", label: "Strategy" },
-  { id: "party", label: "Party & Trivia" },
-  { id: "arcade", label: "Instant Arcade" },
+  { id: "arcade", label: "Solo Arcade" },
 ] as const;
 
 export default function HomePage() {
@@ -42,10 +35,10 @@ export default function HomePage() {
     addNotice,
   } = useRealtime();
 
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("all");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [joinCode, setJoinCode] = useState("");
   const [socialOpen, setSocialOpen] = useState(false);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftAvatar, setDraftAvatar] = useState(profileAvatar);
   const [botGame, setBotGame] = useState<"chess" | "connect4" | null>(null);
@@ -53,28 +46,28 @@ export default function HomePage() {
   const openProfile = () => {
     setDraftName(profileName);
     setDraftAvatar(profileAvatar || AVATARS[0]);
-    setProfileModalOpen(true);
+    setProfileOpen(true);
   };
 
   const submitProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draftName.trim()) return;
     saveProfile(draftName.trim(), draftAvatar);
-    setProfileModalOpen(false);
-    addNotice("Profile updated!", "success");
+    setProfileOpen(false);
+    addNotice("Profile saved", "success");
   };
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = joinCode.trim().toUpperCase();
     if (clean.length < 4) {
-      addNotice("Enter a valid room code.", "error");
+      addNotice("Enter a valid room code", "error");
       return;
     }
     router.push(`/lobby/${clean}`);
   };
 
-  const handlePlayGame = async (game: GameMeta) => {
+  const launchGame = async (game: GameMeta) => {
     if (game.mode === "arcade") {
       router.push(`/arcade/${game.id}`);
       return;
@@ -82,34 +75,53 @@ export default function HomePage() {
     await createAndJoinRoom(game.id as MultiplayerGameId);
   };
 
-  const filteredGames = ALL_GAMES.filter((g) => {
-    if (tab === "all") return true;
-    if (tab === "strategy") return g.category === "strategy";
-    if (tab === "party") return g.category === "party" || g.category === "trivia";
-    return g.category === "arcade";
+  const games = ALL_GAMES.filter((g) => {
+    if (filter === "all") return true;
+    if (filter === "multiplayer") return g.mode === "multiplayer";
+    if (filter === "strategy") return g.category === "strategy";
+    return g.mode === "arcade";
   });
 
+  if (botGame) {
+    return (
+      <FumikGameShell
+        title={botGame === "chess" ? "Chess" : "Connect 4"}
+        subtitle="Practice vs Fumik Bot"
+        onBack={() => setBotGame(null)}
+        statusPill={
+          <span className="px-2 py-0.5 rounded-full bg-[#ff5c28]/15 text-[#ff5c28] text-[10px] font-bold uppercase">
+            Solo
+          </span>
+        }
+      >
+        <div className="flex-1 flex items-center justify-center">
+          {botGame === "chess" ? <ChessBoard mode="bot" /> : <Connect4Board mode="bot" />}
+        </div>
+      </FumikGameShell>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#090b10] text-slate-50 flex flex-col">
+    <div className="min-h-screen flex flex-col text-slate-50">
       <ToastCenter />
       <SocialDrawer open={socialOpen} onClose={() => setSocialOpen(false)} />
 
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#090b10]/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      {/* Unified Top Bar */}
+      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-[#07090e]/90 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Gamepad2 className="w-5 h-5 text-slate-950" />
+            <div className="w-9 h-9 rounded-xl bg-[#ff5c28] flex items-center justify-center shadow-lg shadow-[#ff5c28]/20">
+              <Gamepad2 className="w-5 h-5 text-[#0b0d12]" />
             </div>
-            <div>
-              <div className="font-display font-bold text-lg tracking-tight leading-none">Fumik</div>
-              <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
+            <div className="leading-none">
+              <div className="font-display font-bold text-lg tracking-tight text-white">Fumik</div>
+              <div className="flex items-center gap-1.5 text-[10px] text-[#8b95a7] mt-0.5">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isPresenceConnected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"
+                    isPresenceConnected ? "bg-[#18d88b]" : "bg-[#ff5c28] animate-pulse"
                   }`}
                 />
-                <span>{isPresenceConnected ? `${onlineCount} online` : "Cloudflare edge ready"}</span>
+                <span>{isPresenceConnected ? `${onlineCount} online` : "Connecting"}</span>
               </div>
             </div>
           </Link>
@@ -117,12 +129,12 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSocialOpen(true)}
-              className="relative px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition"
+              className="relative h-9 px-3 rounded-xl fumik-btn-ghost text-xs flex items-center gap-1.5"
             >
-              <Users className="w-4 h-4 text-emerald-400" />
+              <Users className="w-4 h-4 text-[#ff5c28]" />
               <span className="hidden sm:inline">Friends</span>
               {friendRequests.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ff5c28] text-[#0b0d12] text-[10px] font-bold flex items-center justify-center">
                   {friendRequests.length}
                 </span>
               )}
@@ -130,155 +142,140 @@ export default function HomePage() {
 
             <button
               onClick={openProfile}
-              className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition"
+              className="h-9 flex items-center gap-2 pl-1.5 pr-3 rounded-xl fumik-btn-ghost"
             >
               <img
                 src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${profileAvatar || "Atlas"}`}
                 alt=""
-                className="w-7 h-7 rounded-lg bg-slate-900"
+                className="w-6 h-6 rounded-lg bg-[#0a0e16]"
               />
-              <span className="text-xs font-semibold max-w-[90px] truncate hidden sm:inline">
-                {profileName || "Set Name"}
+              <span className="text-xs font-semibold max-w-[92px] truncate hidden sm:inline">
+                {profileName || "Profile"}
               </span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
-        {/* Hero */}
-        <section className="relative rounded-3xl border border-white/10 bg-gradient-to-br from-[#121a28] via-[#0e1320] to-[#090b10] p-6 sm:p-10 overflow-hidden">
-          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[11px] font-semibold">
-                <Zap className="w-3 h-3" /> Instant Multiplayer • Zero Cold Start
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
-                Real games, built right inside{" "}
-                <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                  Fumik.
-                </span>
-              </h1>
-              <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-                Challenge friends in Chess, Connect 4, Checkers, Canvas Scribble, and AI Trivia — or jump straight into instant arcade classics without leaving the app.
-              </p>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+        {/* Clean Hero + Action Strip */}
+        <section className="fumik-panel rounded-3xl p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-xl">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#ff5c28]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ff5c28]" />
+              Native Game Lounge
             </div>
+            <h1 className="text-3xl sm:text-5xl font-bold leading-[1.05] text-white">
+              One platform. Every game built right in.
+            </h1>
+            <p className="text-sm sm:text-[15px] text-[#8b95a7] leading-relaxed">
+              Play real-time Chess, Connect 4, Checkers, Canvas Scribble, and AI Trivia with friends — or jump into native solo arcade games with the same unified controls.
+            </p>
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto shrink-0">
+            <button
+              onClick={() => createAndJoinRoom("chess")}
+              className="h-12 px-6 rounded-xl fumik-btn-primary text-sm flex items-center justify-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" /> Create Room
+            </button>
+
+            <form onSubmit={handleJoin} className="flex gap-2">
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                placeholder="CODE"
+                className="h-12 w-full sm:w-32 bg-[#07090e] border border-white/[0.1] focus:border-[#ff5c28] rounded-xl px-3.5 font-mono text-xs font-bold tracking-[0.18em] text-white outline-none text-center uppercase"
+              />
               <button
-                onClick={() => createAndJoinRoom("chess")}
-                className="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 shrink-0"
+                type="submit"
+                className="h-12 px-4 rounded-xl fumik-btn-ghost text-sm flex items-center gap-1 shrink-0"
               >
-                <Play className="w-4 h-4 fill-current" /> Create Room
+                Join <ArrowRight className="w-4 h-4" />
               </button>
-
-              <form onSubmit={handleJoin} className="flex gap-2">
-                <input
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  maxLength={6}
-                  placeholder="ROOM CODE"
-                  className="w-full sm:w-36 bg-[#090b10] border border-white/15 focus:border-emerald-400 rounded-2xl px-4 py-3.5 font-mono text-xs font-bold tracking-widest text-white outline-none text-center uppercase"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm flex items-center gap-1 transition shrink-0"
-                >
-                  Join <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-            </div>
+            </form>
           </div>
         </section>
 
-        {/* Filter Bar + Game Grid */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-400" /> Game Library
-            </h2>
-
+        {/* Unified Game Grid */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-white">Games</h2>
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
-              {TABS.map((t) => (
+              {FILTERS.map((f) => (
                 <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-                    tab === t.id
-                      ? "bg-white text-slate-950"
-                      : "bg-white/5 text-slate-400 hover:text-white hover:bg-white/10"
+                    filter === f.id
+                      ? "bg-[#ff5c28] text-[#0b0d12] font-bold"
+                      : "bg-white/[0.04] border border-white/[0.07] text-[#8b95a7] hover:text-white"
                   }`}
                 >
-                  {t.label}
+                  {f.label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredGames.map((game) => (
-              <motion.div
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {games.map((game) => (
+              <div
                 key={game.id}
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`group rounded-2xl border border-white/10 bg-gradient-to-br ${game.gradient} p-5 flex flex-col justify-between gap-5 hover:border-white/25 transition`}
+                className="fumik-panel fumik-panel-hover rounded-2xl overflow-hidden flex flex-col"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="w-12 h-12 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-2xl">
-                      {game.emoji}
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-black/40 border border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-300">
-                      {game.mode === "arcade"
-                        ? "Solo • Instant"
-                        : game.minPlayers === game.maxPlayers
-                        ? `${game.maxPlayers}P`
-                        : `${game.minPlayers}–${game.maxPlayers}P`}
-                    </span>
-                  </div>
+                <div className="relative h-32 border-b border-white/[0.06] overflow-hidden">
+                  <GameArtwork gameId={game.id} />
+                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-[#07090e]/85 border border-white/10 font-mono text-[10px] font-bold uppercase text-slate-300">
+                    {game.mode === "arcade"
+                      ? "Solo"
+                      : game.minPlayers === game.maxPlayers
+                      ? `${game.maxPlayers}P`
+                      : `${game.minPlayers}–${game.maxPlayers}P`}
+                  </span>
+                </div>
 
+                <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                   <div>
-                    <h3 className="text-lg font-bold text-white leading-tight">{game.name}</h3>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{game.tagline}</p>
+                    <h3 className="text-base font-bold text-white leading-snug">{game.name}</h3>
+                    <p className="text-xs text-[#8b95a7] mt-1 leading-relaxed">{game.tagline}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => launchGame(game)}
+                      className="flex-1 h-9 rounded-xl fumik-btn-primary text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      {game.mode === "arcade" ? "Play" : "Play Online"}
+                    </button>
+
+                    {game.supportsBot && (game.id === "chess" || game.id === "connect4") && (
+                      <button
+                        onClick={() => setBotGame(game.id as "chess" | "connect4")}
+                        className="h-9 w-9 rounded-xl fumik-btn-ghost flex items-center justify-center shrink-0"
+                        title="Practice vs Bot"
+                      >
+                        <Bot className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handlePlayGame(game)}
-                    className="flex-1 py-2.5 rounded-xl bg-white hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    {game.mode === "arcade" ? "Play Now" : "Play Online"}
-                  </button>
-
-                  {game.supportsBot && (game.id === "chess" || game.id === "connect4") && (
-                    <button
-                      onClick={() => setBotGame(game.id as "chess" | "connect4")}
-                      className="p-2.5 rounded-xl bg-black/40 hover:bg-white/15 border border-white/10 text-slate-200 transition"
-                      title="Practice vs Bot"
-                    >
-                      <Bot className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-white/5 py-6 px-4 text-center text-xs text-slate-600">
-        Fumik • Powered by Cloudflare Workers, Durable Objects & MongoDB
+      <footer className="border-t border-white/[0.06] py-5 px-4 text-center text-[11px] text-[#5e687a]">
+        Fumik • Native multiplayer & arcade lounge
       </footer>
 
       {/* Profile Modal */}
       <AnimatePresence>
-        {profileModalOpen && (
+        {profileOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -286,18 +283,18 @@ export default function HomePage() {
             className="fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.form
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
               onSubmit={submitProfile}
-              className="w-full max-w-md rounded-3xl border border-white/10 bg-[#111520] p-6 space-y-5 shadow-2xl"
+              className="w-full max-w-md fumik-panel rounded-3xl p-6 space-y-5 shadow-2xl"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold">Your Player Profile</h3>
+                <h3 className="text-lg font-bold">Player Profile</h3>
                 <button
                   type="button"
-                  onClick={() => setProfileModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                  onClick={() => setProfileOpen(false)}
+                  className="p-1.5 rounded-lg text-[#8b95a7] hover:text-white hover:bg-white/5"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -307,7 +304,7 @@ export default function HomePage() {
                 <img
                   src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${draftAvatar}`}
                   alt=""
-                  className="w-24 h-24 rounded-2xl bg-slate-900 border-2 border-emerald-400"
+                  className="w-20 h-20 rounded-2xl bg-[#07090e] border-2 border-[#ff5c28]"
                 />
               </div>
 
@@ -315,8 +312,8 @@ export default function HomePage() {
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 maxLength={20}
-                placeholder="Choose a display name"
-                className="w-full bg-[#090b10] border border-white/10 focus:border-emerald-400 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none"
+                placeholder="Display name"
+                className="w-full bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none"
               />
 
               <div className="grid grid-cols-8 gap-1.5">
@@ -326,7 +323,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() => setDraftAvatar(av)}
                     className={`aspect-square rounded-lg border-2 overflow-hidden transition ${
-                      draftAvatar === av ? "border-emerald-400 scale-105" : "border-transparent opacity-50 hover:opacity-100"
+                      draftAvatar === av ? "border-[#ff5c28] scale-105" : "border-transparent opacity-50 hover:opacity-100"
                     }`}
                   >
                     <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${av}`} alt={av} />
@@ -334,41 +331,10 @@ export default function HomePage() {
                 ))}
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition"
-              >
+              <button type="submit" className="w-full h-11 rounded-xl fumik-btn-primary text-sm">
                 Save Profile
               </button>
             </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Instant Practice vs Bot Modal */}
-      <AnimatePresence>
-        {botGame && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[160] bg-[#090b10]/95 backdrop-blur-md flex flex-col overflow-y-auto"
-          >
-            <div className="sticky top-0 z-10 border-b border-white/10 bg-[#090b10]/90 backdrop-blur px-4 sm:px-6 h-14 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-sm">
-                <Bot className="w-4 h-4 text-emerald-400" />
-                {botGame === "chess" ? "Chess vs Fumik Bot" : "Connect 4 vs Fumik Bot"}
-              </div>
-              <button
-                onClick={() => setBotGame(null)}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1"
-              >
-                <X className="w-3.5 h-3.5" /> Exit
-              </button>
-            </div>
-            <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
-              {botGame === "chess" ? <ChessBoard mode="bot" /> : <Connect4Board mode="bot" />}
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

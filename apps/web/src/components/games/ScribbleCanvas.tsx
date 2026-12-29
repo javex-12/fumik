@@ -143,7 +143,7 @@ export default function ScribbleCanvas({
       <div className="space-y-3">
         <div className="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-[#ff5c28]/20 text-[#ff865f] text-xs font-bold">
               R{state.round}/{state.maxRounds}
             </span>
             <div className="truncate">
@@ -190,7 +190,7 @@ export default function ScribbleCanvas({
                 (state.status === "gameover" ? (
                   <button
                     onClick={onRematch}
-                    className="px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs flex items-center gap-2"
+                    className="px-5 py-2.5 rounded-xl fumik-btn-primary text-xs flex items-center gap-2"
                   >
                     <RotateCcw className="w-4 h-4" /> Play Again
                   </button>
@@ -238,7 +238,7 @@ export default function ScribbleCanvas({
                   key={s}
                   onClick={() => setSize(s)}
                   className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
-                    size === s ? "bg-purple-500 text-white" : "bg-white/5 text-slate-300"
+                    size === s ? "bg-[#ff5c28] text-[#0b0d12]" : "bg-white/5 text-slate-300"
                   }`}
                 >
                   <span
@@ -292,7 +292,7 @@ export default function ScribbleCanvas({
             />
             <button
               type="submit"
-              className="p-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white transition"
+              className="p-2.5 rounded-xl fumik-btn-primary transition"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

@@ -64,7 +64,7 @@ export default function BrainWarView({ state, players, myUserId, isHost, onInput
         </div>
         <button
           onClick={onRematch}
-          className="w-full py-3 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm flex items-center justify-center gap-2 transition"
+          className="w-full py-3 rounded-xl fumik-btn-primary text-sm flex items-center justify-center gap-2"
         >
           <RotateCcw className="w-4 h-4" /> Play Again
         </button>
@@ -82,7 +82,7 @@ export default function BrainWarView({ state, players, myUserId, isHost, onInput
     <div className="w-full max-w-2xl mx-auto space-y-4">
       <div className="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 text-xs font-bold">
+          <span className="px-2.5 py-1 rounded-lg bg-[#ff5c28]/20 text-[#ff865f] text-xs font-bold">
             Q{state.currentIndex + 1}/{state.totalQuestions}
           </span>
           <span className="text-xs font-semibold text-slate-400 uppercase">{q.category}</span>
@@ -128,8 +128,8 @@ export default function BrainWarView({ state, players, myUserId, isHost, onInput
                     : isWrong
                     ? "bg-rose-500/20 border-rose-400 text-rose-100"
                     : isPicked
-                    ? "bg-blue-500/25 border-blue-400 text-white"
-                    : "bg-white/[0.03] border-white/10 hover:border-blue-400/50 hover:bg-white/[0.06] text-slate-100"
+                    ? "bg-[#ff5c28]/20 border-[#ff5c28] text-white"
+                    : "bg-white/[0.03] border-white/10 hover:border-[#ff5c28]/50 hover:bg-white/[0.06] text-slate-100"
                 }`}
               >
                 <span>{opt}</span>
@@ -151,7 +151,7 @@ export default function BrainWarView({ state, players, myUserId, isHost, onInput
             {isHost && (
               <button
                 onClick={() => onInput({ action: "next" })}
-                className="px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs transition"
+                className="px-5 py-2.5 rounded-xl fumik-btn-primary text-xs"
               >
                 {state.currentIndex + 1 >= state.totalQuestions ? "View Podium" : "Next Question"}
               </button>

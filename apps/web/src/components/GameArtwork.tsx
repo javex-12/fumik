@@ -1,0 +1,172 @@
+"use client";
+
+export default function GameArtwork({ gameId }: { gameId: string }) {
+  switch (gameId) {
+    case "chess":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {Array.from({ length: 4 }).map((_, r) =>
+            Array.from({ length: 8 }).map((__, c) => (
+              <rect
+                key={`${r}-${c}`}
+                x={c * 30}
+                y={r * 30}
+                width="30"
+                height="30"
+                fill={(r + c) % 2 === 0 ? "#182030" : "#101520"}
+              />
+            ))
+          )}
+          <circle cx="105" cy="45" r="10" fill="rgba(255,92,40,0.22)" />
+          <text x="105" y="53" textAnchor="middle" fontSize="22" fill="#ff5c28">♞</text>
+          <text x="135" y="83" textAnchor="middle" fontSize="22" fill="#f6f7fb">♛</text>
+          <text x="75" y="83" textAnchor="middle" fontSize="20" fill="#64748b">♜</text>
+          <text x="165" y="53" textAnchor="middle" fontSize="20" fill="#64748b">♚</text>
+        </svg>
+      );
+
+    case "connect4":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="44" y="14" width="152" height="92" rx="14" fill="#141c2b" stroke="rgba(255,255,255,0.08)" />
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3, 4, 5].map((c) => {
+              const cx = 62 + c * 23;
+              const cy = 30 + r * 20;
+              const isCoral = (r === 3 && c >= 1 && c <= 4) || (r === 2 && c === 3);
+              const isLight = (r === 3 && c === 0) || (r === 2 && (c === 1 || c === 2)) || (r === 1 && c === 3);
+              return (
+                <circle
+                  key={`${r}-${c}`}
+                  cx={cx}
+                  cy={cy}
+                  r="7.5"
+                  fill={isCoral ? "#ff5c28" : isLight ? "#e2e8f0" : "#0a0e16"}
+                />
+              );
+            })
+          )}
+          <line x1="85" y1="90" x2="154" y2="90" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+        </svg>
+      );
+
+    case "checkers":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {Array.from({ length: 4 }).map((_, r) =>
+            Array.from({ length: 8 }).map((__, c) => (
+              <rect
+                key={`${r}-${c}`}
+                x={c * 30}
+                y={r * 30}
+                width="30"
+                height="30"
+                fill={(r + c) % 2 === 0 ? "#182030" : "#0d111a"}
+              />
+            ))
+          )}
+          <circle cx="75" cy="45" r="10" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
+          <circle cx="135" cy="45" r="10" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
+          <circle cx="105" cy="75" r="10" fill="#ff5c28" stroke="#ff9673" strokeWidth="2" />
+          <circle cx="165" cy="75" r="10" fill="#ff5c28" stroke="#ff9673" strokeWidth="2" />
+          <path d="M105 75 L155 25" stroke="rgba(255,92,40,0.5)" strokeWidth="2" strokeDasharray="4 4" />
+        </svg>
+      );
+
+    case "scribble":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="24" y="16" width="192" height="88" rx="12" fill="#131926" stroke="rgba(255,255,255,0.08)" />
+          <path
+            d="M48 76 C 72 28, 108 28, 124 62 S 168 88, 192 44"
+            fill="none"
+            stroke="#ff5c28"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <circle cx="192" cy="44" r="5" fill="#f6f7fb" />
+          <rect x="44" y="84" width="16" height="4" rx="2" fill="rgba(255,255,255,0.22)" />
+          <rect x="66" y="84" width="16" height="4" rx="2" fill="rgba(255,255,255,0.22)" />
+          <rect x="88" y="84" width="16" height="4" rx="2" fill="#ff5c28" />
+          <rect x="110" y="84" width="16" height="4" rx="2" fill="rgba(255,255,255,0.22)" />
+        </svg>
+      );
+
+    case "brain":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="34" y="22" width="172" height="24" rx="7" fill="#161d2c" stroke="rgba(255,255,255,0.08)" />
+          <rect x="34" y="54" width="82" height="20" rx="6" fill="#ff5c28" />
+          <rect x="124" y="54" width="82" height="20" rx="6" fill="#161d2c" />
+          <rect x="34" y="80" width="82" height="20" rx="6" fill="#161d2c" />
+          <rect x="124" y="80" width="82" height="20" rx="6" fill="#161d2c" />
+          <rect x="48" y="32" width="90" height="4" rx="2" fill="rgba(255,255,255,0.65)" />
+        </svg>
+      );
+
+    case "2048":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="64" y="14" width="112" height="92" rx="12" fill="#141a26" stroke="rgba(255,255,255,0.08)" />
+          {[
+            { x: 72, y: 22, v: "2", bg: "#1c2434", fg: "#cbd5e1" },
+            { x: 106, y: 22, v: "16", bg: "#29354d", fg: "#f8fafc" },
+            { x: 140, y: 22, v: "64", bg: "#7a301e", fg: "#fff" },
+            { x: 72, y: 50, v: "8", bg: "#202a3d", fg: "#e2e8f0" },
+            { x: 106, y: 50, v: "256", bg: "#c24420", fg: "#fff" },
+            { x: 140, y: 50, v: "2048", bg: "#ff5c28", fg: "#0b0d12" },
+            { x: 72, y: 78, v: "4", bg: "#1c2434", fg: "#cbd5e1" },
+            { x: 106, y: 78, v: "32", bg: "#37445f", fg: "#fff" },
+            { x: 140, y: 78, v: "128", bg: "#a4391c", fg: "#fff" },
+          ].map((t) => (
+            <g key={`${t.x}-${t.y}`}>
+              <rect x={t.x} y={t.y} width="28" height="22" rx="5" fill={t.bg} />
+              <text x={t.x + 14} y={t.y + 14.5} textAnchor="middle" fontSize={t.v.length > 3 ? "7.5" : "9"} fontWeight="800" fill={t.fg} fontFamily="monospace">
+                {t.v}
+              </text>
+            </g>
+          ))}
+        </svg>
+      );
+
+    case "snake":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <path
+            d="M46 84 L96 84 L96 42 L152 42 L152 68 L178 68"
+            fill="none"
+            stroke="#18d88b"
+            strokeWidth="12"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="178" cy="68" r="6" fill="#0b0f17" />
+          <circle cx="202" cy="42" r="7" fill="#ff5c28" />
+        </svg>
+      );
+
+    case "skyflap":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="130" y="0" width="24" height="42" rx="4" fill="#1b2333" stroke="rgba(255,255,255,0.08)" />
+          <rect x="130" y="78" width="24" height="42" rx="4" fill="#1b2333" stroke="rgba(255,255,255,0.08)" />
+          <rect x="186" y="0" width="24" height="58" rx="4" fill="#1b2333" stroke="rgba(255,255,255,0.08)" />
+          <rect x="186" y="94" width="24" height="26" rx="4" fill="#1b2333" stroke="rgba(255,255,255,0.08)" />
+          <path d="M24 72 Q 56 44, 86 58" fill="none" stroke="rgba(255,92,40,0.35)" strokeWidth="2.5" strokeDasharray="4 4" />
+          <circle cx="88" cy="58" r="10" fill="#ff5c28" />
+          <circle cx="92" cy="55" r="2.2" fill="#0b0d12" />
+        </svg>
+      );
+
+    default:
+      return <div className="w-full h-full bg-[#0b0f17]" />;
+  }
+}

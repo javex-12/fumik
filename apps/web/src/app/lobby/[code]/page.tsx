@@ -7,21 +7,14 @@ import type { MultiplayerGameId } from "@fumik/shared/types";
 import { useRealtime } from "@/lib/realtime";
 import ToastCenter from "@/components/ToastCenter";
 import SocialDrawer from "@/components/SocialDrawer";
+import FumikGameShell from "@/components/FumikGameShell";
+import GameArtwork from "@/components/GameArtwork";
 import ChessBoard from "@/components/games/ChessBoard";
 import Connect4Board from "@/components/games/Connect4Board";
 import CheckersBoard from "@/components/games/CheckersBoard";
 import ScribbleCanvas from "@/components/games/ScribbleCanvas";
 import BrainWarView from "@/components/games/BrainWarView";
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  Crown,
-  MessageSquare,
-  Play,
-  Square,
-  Users,
-} from "lucide-react";
+import { Check, Copy, Crown, MessageSquare, Play, Square, Users } from "lucide-react";
 
 export default function LobbyPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
@@ -55,26 +48,22 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
       const url = `${window.location.origin}/lobby/${code.toUpperCase()}?game=${room?.currentGame || initialGame}`;
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      addNotice("Invite link copied!", "success");
+      addNotice("Invite link copied", "success");
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      addNotice("Could not copy link.", "error");
+      addNotice("Could not copy link", "error");
     }
   };
 
   if (!room) {
     return (
-      <div className="min-h-screen bg-[#090b10] flex flex-col items-center justify-center p-6 text-center gap-4">
+      <FumikGameShell title={`Room ${code.toUpperCase()}`} subtitle="Connecting..." onBack={leaveRoom}>
         <ToastCenter />
-        <div className="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
-        <div className="text-sm font-semibold text-slate-300">Connecting to room {code.toUpperCase()}...</div>
-        <button
-          onClick={leaveRoom}
-          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300"
-        >
-          Back to Library
-        </button>
-      </div>
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center">
+          <div className="w-9 h-9 rounded-full border-2 border-[#ff5c28] border-t-transparent animate-spin" />
+          <p className="text-sm text-[#8b95a7]">Joining room {code.toUpperCase()}...</p>
+        </div>
+      </FumikGameShell>
     );
   }
 
@@ -86,7 +75,62 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
   const rematch = () => sendRoom({ type: "game:rematch" });
 
   return (
-    <div className="min-h-screen bg-[#090b10] text-slate-50 flex flex-col">
+    <FumikGameShell
+      title={activeMeta?.name || "Fumik Room"}
+      subtitle={`Room ${room.code} • ${room.players.filter((p) => p.isConnected).length} online`}
+      onBack={leaveRoom}
+      statusPill={
+        <span
+          className={`w-2 h-2 rounded-full ${isRoomConnected ? "bg-[#18d88b]" : "bg-[#ff5c28] animate-pulse"}`}
+        />
+      }
+      rightSlot={
+        <>
+          <button
+            onClick={copyInvite}
+            className="h-9 px-3 rounded-xl bg-[#ff5c28]/15 hover:bg-[#ff5c28]/25 border border-[#ff5c28]/35 text-[#ff865f] text-xs font-bold flex items-center gap-1.5 transition"
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{copied ? "Copied" : "Invite"}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setSocialTab("online");
+              setSocialOpen(true);
+            }}
+            className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+            title="Friends"
+          >
+            <Users className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => {
+              setSocialTab("chat");
+              setSocialOpen(true);
+            }}
+            className="relative w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+            title="Chat"
+          >
+            <MessageSquare className="w-4 h-4" />
+            {chatMessages.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#ff5c28]" />
+            )}
+          </button>
+
+          {isPlaying && isHost && (
+            <button
+              onClick={() => sendRoom({ type: "game:abort" })}
+              className="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 flex items-center justify-center transition"
+              title="Back to lobby"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" />
+            </button>
+          )}
+        </>
+      }
+    >
       <ToastCenter />
       <SocialDrawer
         open={socialOpen}
@@ -95,248 +139,176 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
         roomCode={room.code}
       />
 
-      {/* Unified Game Frame Header */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#090b10]/90 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              onClick={leaveRoom}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0"
-              title="Leave room"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div className="truncate">
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-xs sm:text-sm tracking-wider text-white">
-                  {room.code}
-                </span>
-                <span
-                  className={`w-2 h-2 rounded-full ${isRoomConnected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
-                />
-              </div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {activeMeta?.name || "Lobby"} • {room.players.filter((p) => p.isConnected).length} online
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              onClick={copyInvite}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition"
-            >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{copied ? "Copied" : "Invite"}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setSocialTab("online");
-                setSocialOpen(true);
-              }}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition"
-              title="Invite friends"
-            >
-              <Users className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => {
-                setSocialTab("chat");
-                setSocialOpen(true);
-              }}
-              className="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition"
-              title="Room chat"
-            >
-              <MessageSquare className="w-4 h-4" />
-              {chatMessages.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400" />
-              )}
-            </button>
-
-            {isPlaying && isHost && (
-              <button
-                onClick={() => sendRoom({ type: "game:abort" })}
-                className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition"
-                title="Back to lobby"
-              >
-                <Square className="w-4 h-4 fill-current" />
-              </button>
-            )}
-          </div>
+      {isPlaying ? (
+        <div className="flex-1 flex items-center justify-center w-full">
+          {room.currentGame === "chess" && (
+            <ChessBoard
+              mode="online"
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onMove={(from, to, promotion) => sendInput({ action: "move", from, to, promotion })}
+              onAction={(action) => sendInput({ action })}
+              onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "connect4" && (
+            <Connect4Board
+              mode="online"
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onDrop={(col) => sendInput({ col })}
+              onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "checkers" && (
+            <CheckersBoard
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onMove={(fromR, fromC, toR, toC) => sendInput({ fromR, fromC, toR, toC })}
+              onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "scribble" && (
+            <ScribbleCanvas
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              lastEvent={lastGameEvent}
+              onInput={sendInput}
+              onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "brain" && (
+            <BrainWarView
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              onInput={sendInput}
+              onRematch={rematch}
+            />
+          )}
         </div>
-      </header>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 space-y-5">
+            <div className="fumik-panel rounded-3xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-white">
+                  Players ({room.players.filter((p) => p.isConnected).length})
+                </h2>
+                <button
+                  onClick={copyInvite}
+                  className="text-xs font-bold text-[#ff5c28] hover:text-[#ff7143]"
+                >
+                  + Invite Link
+                </button>
+              </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8">
-        {isPlaying ? (
-          <div className="w-full">
-            {room.currentGame === "chess" && (
-              <ChessBoard
-                mode="online"
-                state={room.gameState}
-                players={room.players}
-                myUserId={userId}
-                onMove={(from, to, promotion) => sendInput({ action: "move", from, to, promotion })}
-                onAction={(action) => sendInput({ action })}
-                onRematch={rematch}
-              />
-            )}
-            {room.currentGame === "connect4" && (
-              <Connect4Board
-                mode="online"
-                state={room.gameState}
-                players={room.players}
-                myUserId={userId}
-                onDrop={(col) => sendInput({ col })}
-                onRematch={rematch}
-              />
-            )}
-            {room.currentGame === "checkers" && (
-              <CheckersBoard
-                state={room.gameState}
-                players={room.players}
-                myUserId={userId}
-                onMove={(fromR, fromC, toR, toC) => sendInput({ fromR, fromC, toR, toC })}
-                onRematch={rematch}
-              />
-            )}
-            {room.currentGame === "scribble" && (
-              <ScribbleCanvas
-                state={room.gameState}
-                players={room.players}
-                myUserId={userId}
-                isHost={isHost}
-                lastEvent={lastGameEvent}
-                onInput={sendInput}
-                onRematch={rematch}
-              />
-            )}
-            {room.currentGame === "brain" && (
-              <BrainWarView
-                state={room.gameState}
-                players={room.players}
-                myUserId={userId}
-                isHost={isHost}
-                onInput={sendInput}
-                onRematch={rematch}
-              />
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Players & Game Selector */}
-            <div className="lg:col-span-8 space-y-6">
-              <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base sm:text-lg font-bold">
-                    Players ({room.players.filter((p) => p.isConnected).length})
-                  </h2>
-                  <button
-                    onClick={copyInvite}
-                    className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {room.players.map((p) => (
+                  <div
+                    key={p.userId}
+                    className={`flex items-center gap-3 p-3 rounded-2xl border ${
+                      p.isConnected
+                        ? "bg-white/[0.03] border-white/[0.08]"
+                        : "bg-black/20 border-transparent opacity-40"
+                    }`}
                   >
-                    + Share invite link
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {room.players.map((p) => (
-                    <div
-                      key={p.userId}
-                      className={`flex items-center gap-3 p-3 rounded-2xl border ${
-                        p.isConnected
-                          ? "bg-white/[0.03] border-white/10"
-                          : "bg-black/20 border-transparent opacity-40"
-                      }`}
-                    >
-                      <div className="relative shrink-0">
-                        <img
-                          src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar || "Atlas"}`}
-                          alt=""
-                          className="w-11 h-11 rounded-xl bg-slate-900"
-                        />
-                        {p.isHost && (
-                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow">
-                            <Crown className="w-3 h-3" />
+                    <div className="relative shrink-0">
+                      <img
+                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar || "Atlas"}`}
+                        alt=""
+                        className="w-10 h-10 rounded-xl bg-[#07090e]"
+                      />
+                      {p.isHost && (
+                        <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-[#ff5c28] text-[#0b0d12] flex items-center justify-center">
+                          <Crown className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
+                        {p.name}
+                        {p.userId === userId && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
+                            You
                           </span>
                         )}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
-                          {p.name}
-                          {p.userId === userId && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                              You
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {p.isHost ? "Host" : "Player"} • {p.score} pts
-                        </div>
+                      <div className="text-[11px] text-[#8b95a7]">
+                        {p.isHost ? "Host" : "Player"} • {p.score} pts
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Game Picker */}
-              <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
-                <h2 className="text-base sm:text-lg font-bold">
-                  {isHost ? "Choose a Game" : "Selected Game"}
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {MULTIPLAYER_GAMES.map((g) => {
-                    const selected = (room.currentGame || initialGame) === g.id;
-                    return (
-                      <button
-                        key={g.id}
-                        disabled={!isHost}
-                        onClick={() => sendRoom({ type: "game:select", gameType: g.id as MultiplayerGameId })}
-                        className={`p-4 rounded-2xl border text-left transition ${
-                          selected
-                            ? "bg-emerald-500/15 border-emerald-400"
-                            : "bg-white/[0.02] border-white/10 hover:border-white/25"
-                        } ${!isHost ? "cursor-default" : ""}`}
-                      >
-                        <div className="text-2xl mb-2">{g.emoji}</div>
-                        <div className="text-sm font-bold text-white">{g.name}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{g.duration}</div>
-                      </button>
-                    );
-                  })}
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Launch Panel */}
-            <aside className="lg:col-span-4 surface-card rounded-3xl p-6 space-y-5">
-              <div className="text-center space-y-2">
-                <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl mx-auto">
-                  {activeMeta?.emoji || "🎮"}
-                </div>
-                <h3 className="text-xl font-bold">{activeMeta?.name || "Game"}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{activeMeta?.description}</p>
+            <div className="fumik-panel rounded-3xl p-5 space-y-4">
+              <h2 className="text-base font-bold text-white">
+                {isHost ? "Select Game" : "Current Game"}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {MULTIPLAYER_GAMES.map((g) => {
+                  const selected = (room.currentGame || initialGame) === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      disabled={!isHost}
+                      onClick={() => sendRoom({ type: "game:select", gameType: g.id as MultiplayerGameId })}
+                      className={`rounded-2xl border overflow-hidden text-left transition ${
+                        selected
+                          ? "border-[#ff5c28] bg-[#ff5c28]/10"
+                          : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                      }`}
+                    >
+                      <div className="h-20 border-b border-white/[0.06] overflow-hidden">
+                        <GameArtwork gameId={g.id} />
+                      </div>
+                      <div className="p-3">
+                        <div className="text-sm font-bold text-white">{g.name}</div>
+                        <div className="text-[11px] text-[#8b95a7]">{g.duration}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <aside className="lg:col-span-4 fumik-panel rounded-3xl overflow-hidden">
+            <div className="h-32 border-b border-white/[0.06] overflow-hidden">
+              <GameArtwork gameId={activeMeta?.id || "chess"} />
+            </div>
+            <div className="p-5 space-y-5">
+              <div>
+                <h3 className="text-xl font-bold text-white">{activeMeta?.name || "Game"}</h3>
+                <p className="text-xs text-[#8b95a7] mt-1 leading-relaxed">{activeMeta?.description}</p>
               </div>
 
               {room.currentGame === "chess" && isHost && (
                 <div className="space-y-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Clock Time Control
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#8b95a7]">
+                    Clock Control
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {[
                       { label: "1m", val: 1 },
                       { label: "3m", val: 3 },
                       { label: "5m", val: 5 },
-                      { label: "None", val: 0 },
+                      { label: "Off", val: 0 },
                     ].map((opt) => (
                       <button
                         key={opt.val}
                         onClick={() => setChessMinutes(opt.val)}
                         className={`py-2 rounded-xl text-xs font-bold transition ${
                           chessMinutes === opt.val
-                            ? "bg-emerald-500 text-slate-950"
+                            ? "bg-[#ff5c28] text-[#0b0d12]"
                             : "bg-white/5 text-slate-300 hover:bg-white/10"
                         }`}
                       >
@@ -350,8 +322,8 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
               {room.currentGame === "brain" && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                      Your Category Vote
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] block mb-1">
+                      Category Vote
                     </label>
                     <select
                       value={me?.niche || "mixed trivia"}
@@ -362,7 +334,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                           difficulty: me?.difficulty || "medium",
                         })
                       }
-                      className="w-full bg-[#090b10] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
+                      className="w-full bg-[#07090e] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
                     >
                       <option value="mixed trivia">Mixed Trivia</option>
                       <option value="science">Science & Space</option>
@@ -386,7 +358,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                         }
                         className={`py-1.5 rounded-lg text-[11px] font-bold capitalize ${
                           (me?.difficulty || "medium") === d
-                            ? "bg-blue-500 text-white"
+                            ? "bg-[#ff5c28] text-[#0b0d12]"
                             : "bg-white/5 text-slate-400"
                         }`}
                       >
@@ -406,19 +378,19 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                       options: room.currentGame === "chess" ? { timeControlMinutes: chessMinutes } : {},
                     })
                   }
-                  className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
+                  className="w-full h-12 rounded-xl fumik-btn-primary text-sm flex items-center justify-center gap-2"
                 >
                   <Play className="w-4 h-4 fill-current" /> Start Game
                 </button>
               ) : (
-                <div className="rounded-2xl bg-white/[0.03] border border-dashed border-white/15 p-4 text-center text-xs text-slate-400">
-                  Waiting for the host to start...
+                <div className="rounded-xl bg-white/[0.03] border border-dashed border-white/15 p-4 text-center text-xs text-[#8b95a7]">
+                  Waiting for host to start...
                 </div>
               )}
-            </aside>
-          </div>
-        )}
-      </main>
-    </div>
+            </div>
+          </aside>
+        </div>
+      )}
+    </FumikGameShell>
   );
 }

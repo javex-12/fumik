@@ -7,19 +7,28 @@
 }
 
 :root {
-  --bg-canvas: #090b10;
-  --bg-surface: #111520;
-  --bg-elevated: #171c2b;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
+  --bg: #07090e;
+  --surface: #0f131c;
+  --surface-2: #151a26;
+  --surface-3: #1b2231;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --brand: #ff5c28;
+  --brand-hover: #ff7143;
+  --brand-soft: rgba(255, 92, 40, 0.14);
+  --live: #18d88b;
+  --text: #f6f7fb;
+  --muted: #8b95a7;
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(255, 92, 40, 0.09), transparent 55%),
+      radial-gradient(900px 500px at -10% 10%, rgba(255, 255, 255, 0.03), transparent 60%),
+      var(--bg);
+    color: var(--text);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
@@ -27,17 +36,52 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 }
 
-.surface-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+.fumik-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.surface-elevated {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+.fumik-panel-hover {
+  transition: border-color 180ms ease, transform 180ms ease, background-color 180ms ease;
+}
+
+.fumik-panel-hover:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+
+.fumik-btn-primary {
+  background: var(--brand);
+  color: #0b0d12;
+  font-weight: 700;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.fumik-btn-primary:hover {
+  background: var(--brand-hover);
+}
+
+.fumik-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.fumik-btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.fumik-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--line-strong);
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -48,11 +92,8 @@
   background: transparent;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(139, 149, 167, 0.25);
   border-radius: 999px;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
 }
 
 .no-select {

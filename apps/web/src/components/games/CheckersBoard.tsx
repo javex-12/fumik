@@ -52,12 +52,12 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
         <div
           className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl border ${
             state.turn === 1 && state.status === "playing"
-              ? "bg-rose-500/15 border-rose-500/40"
+              ? "bg-[#ff5c28]/15 border-[#ff5c28]/45"
               : "bg-white/[0.03] border-white/5"
           }`}
         >
           <span className="text-xs font-semibold text-white truncate flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-rose-500" /> {redPlayer}
+            <span className="w-3 h-3 rounded-full bg-[#ff5c28]" /> {redPlayer}
           </span>
           <span className="text-xs font-mono text-slate-300">{state.counts?.red ?? 12}</span>
         </div>
@@ -99,15 +99,15 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
                 type="button"
                 onClick={() => handleCell(r, c)}
                 className={`relative flex items-center justify-center transition ${
-                  isDark ? "bg-[#2a3342]" : "bg-[#cfd5df]"
-                } ${isSel ? "!bg-emerald-500/60" : ""}`}
+                  isDark ? "bg-[#111622]" : "bg-[#222a3a]"
+                } ${isSel ? "!bg-[#ff5c28]/55" : ""}`}
               >
                 {(isRed || isBlack) && (
                   <span
                     className={`w-[76%] h-[76%] rounded-full flex items-center justify-center shadow-lg border-2 transition-transform ${
                       isRed
-                        ? "bg-gradient-to-br from-rose-400 to-rose-700 border-rose-200/70"
-                        : "bg-gradient-to-br from-slate-600 to-slate-950 border-slate-400/70"
+                        ? "bg-[#ff5c28] border-[#ff9b7a]"
+                        : "bg-slate-200 border-white"
                     } ${isSel ? "scale-110" : ""}`}
                   >
                     {isKing && <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />}
@@ -122,7 +122,7 @@ export default function CheckersBoard({ state, players, myUserId, onMove, onRema
       {state.status === "won" && (
         <button
           onClick={onRematch}
-          className="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs flex items-center gap-2 transition"
+          className="px-5 py-2.5 rounded-xl fumik-btn-primary text-xs flex items-center gap-2"
         >
           <RotateCcw className="w-4 h-4" /> Rematch
         </button>
