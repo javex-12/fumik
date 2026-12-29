@@ -78,6 +78,28 @@ export interface OnlineUser {
   isOnline?: boolean;
 }
 
+export interface DirectMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  recipientId: string;
+  senderName?: string;
+  senderAvatar?: string;
+  text: string;
+  type: 'text' | 'invite';
+  inviteMeta?: { roomCode: string; gameId?: string; gameName?: string };
+  createdAt: string;
+}
+
+export interface ConversationSummary {
+  conversationId: string;
+  peerId: string;
+  peerName: string;
+  peerAvatar: string;
+  lastMessage: string;
+  lastMessageAt: string;
+}
+
 export type ClientRoomMessage =
   | { type: 'room:join'; userId: string; name: string; avatar: string; isHost?: boolean; initialGame?: MultiplayerGameId }
   | { type: 'room:leave' }

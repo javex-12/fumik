@@ -13,6 +13,8 @@ import { useRouter } from "next/navigation";
 import type {
   ChatMessage,
   ClientRoomMessage,
+  ConversationSummary,
+  DirectMessage,
   MultiplayerGameId,
   OnlineUser,
   Room,
@@ -54,6 +56,16 @@ interface RealtimeContextValue {
   sendFriendRequest: (toUserId: string) => void;
   acceptFriendRequest: (fromUserId: string) => void;
   sendInvite: (toUserId: string, roomCode: string, gameId?: string) => void;
+  dmMessagesByPeer: Record<string, DirectMessage[]>;
+  conversations: ConversationSummary[];
+  unreadByPeer: Record<string, number>;
+  typingByPeer: Record<string, boolean>;
+  totalUnread: number;
+  sendDm: (toUserId: string, text: string, type?: "text" | "invite", inviteMeta?: { roomCode: string; gameId?: string; gameName?: string }) => void;
+  loadDmHistory: (peerId: string) => void;
+  loadConversations: () => void;
+  markDmRead: (peerId: string) => void;
+  sendTyping: (toUserId: string) => void;
   createAndJoinRoom: (gameId?: MultiplayerGameId) => Promise<void>;
   connectToRoom: (code: string, initialGame?: MultiplayerGameId) => void;
   disconnectFromRoom: () => void;
@@ -109,6 +121,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [friends, setFriends] = useState<OnlineUser[]>([]);
   const [friendRequests, setFriendRequests] = useState<OnlineUser[]>([]);
   const [searchResults, setSearchResults] = useState<OnlineUser[]>([]);
+  const [dmMessagesByPeer, setDmMessagesByPeer] = useState<Record<string, DirectMessage[]>>({});
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [unreadByPeer, setUnreadByPeer] = useState<Record<string, number>>({});
+  const [typingByPeer, setTypingByPeer] = useState<Record<string, boolean>>({});
+  const socialIdRef = useRef<string | null>(null);
+  const typingTimersRef = useRef<Record<string, number>>({});
 
   const [room, setRoom] = useState<Room | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -184,7 +202,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             if (msg.type === "presence:registered") {
               if (msg.ok) {
                 setSocialUserId(msg.userId);
+                socialIdRef.current = msg.userId;
                 localStorage.setItem("fumik_social_id", msg.userId);
+                ws.send(JSON.stringify({ type: "dm:conversations" }));
                 if (msg.username) {
                   setProfileName(msg.username);
                   localStorage.setItem("fumik_user_name", msg.username);
@@ -215,6 +235,42 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 roomCode: msg.roomCode,
                 gameId: msg.gameId,
               });
+            } else if (msg.type === "dm:message" && msg.message) {
+              const dm = msg.message as DirectMessage;
+              const meId = socialIdRef.current || localStorage.getItem("fumik_social_id");
+              const peerId = dm.senderId === meId ? dm.recipientId : dm.senderId;
+              setDmMessagesByPeer((prev) => {
+                const list = prev[peerId] || [];
+                if (list.some((x) => x.id === dm.id)) return prev;
+                return { ...prev, [peerId]: [...list, dm] };
+              });
+              if (dm.senderId !== meId) {
+                setUnreadByPeer((prev) => ({ ...prev, [peerId]: (prev[peerId] || 0) + 1 }));
+                if (dm.type === "invite" && dm.inviteMeta?.roomCode) {
+                  addNotice(`${dm.senderName || "Player"} challenged you to ${dm.inviteMeta.gameName || "a game"}!`, "invite", {
+                    fromName: dm.senderName,
+                    roomCode: dm.inviteMeta.roomCode,
+                    gameId: dm.inviteMeta.gameId,
+                  });
+                } else {
+                  addNotice(`${dm.senderName || "Player"}: ${dm.text.slice(0, 60)}`, "info");
+                }
+              }
+              ws.send(JSON.stringify({ type: "dm:conversations" }));
+            } else if (msg.type === "dm:history" && msg.peerId) {
+              setDmMessagesByPeer((prev) => ({
+                ...prev,
+                [msg.peerId]: Array.isArray(msg.messages) ? msg.messages : [],
+              }));
+            } else if (msg.type === "dm:conversations") {
+              setConversations(Array.isArray(msg.conversations) ? msg.conversations : []);
+            } else if (msg.type === "dm:typing" && msg.fromUserId) {
+              const pid = String(msg.fromUserId);
+              setTypingByPeer((prev) => ({ ...prev, [pid]: true }));
+              if (typingTimersRef.current[pid]) window.clearTimeout(typingTimersRef.current[pid]);
+              typingTimersRef.current[pid] = window.setTimeout(() => {
+                setTypingByPeer((prev) => ({ ...prev, [pid]: false }));
+              }, 2400);
             }
           } catch {
             // ignore bad frames
@@ -295,6 +351,44 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     },
     [sendPresence, addNotice]
   );
+
+  const sendDm = useCallback(
+    (
+      toUserId: string,
+      text: string,
+      dmType: "text" | "invite" = "text",
+      inviteMeta?: { roomCode: string; gameId?: string; gameName?: string }
+    ) => {
+      sendPresence({ type: "dm:send", toUserId, text, dmType, inviteMeta });
+    },
+    [sendPresence]
+  );
+
+  const loadDmHistory = useCallback(
+    (peerId: string) => sendPresence({ type: "dm:history", peerId }),
+    [sendPresence]
+  );
+
+  const loadConversations = useCallback(
+    () => sendPresence({ type: "dm:conversations" }),
+    [sendPresence]
+  );
+
+  const markDmRead = useCallback((peerId: string) => {
+    setUnreadByPeer((prev) => {
+      if (!prev[peerId]) return prev;
+      const next = { ...prev };
+      delete next[peerId];
+      return next;
+    });
+  }, []);
+
+  const sendTyping = useCallback(
+    (toUserId: string) => sendPresence({ type: "dm:typing", toUserId }),
+    [sendPresence]
+  );
+
+  const totalUnread = Object.values(unreadByPeer).reduce((a, b) => a + b, 0);
 
   const disconnectFromRoom = useCallback(() => {
     currentRoomCodeRef.current = null;
@@ -436,6 +530,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         sendFriendRequest,
         acceptFriendRequest,
         sendInvite,
+        dmMessagesByPeer,
+        conversations,
+        unreadByPeer,
+        typingByPeer,
+        totalUnread,
+        sendDm,
+        loadDmHistory,
+        loadConversations,
+        markDmRead,
+        sendTyping,
         createAndJoinRoom,
         connectToRoom,
         disconnectFromRoom,

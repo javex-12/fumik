@@ -10,9 +10,12 @@ import type {
 import { ROOM_CODE_LENGTH } from '@fumik/shared/constants';
 import {
   acceptFriendDb,
+  getConversationsDb,
+  getDirectHistoryDb,
   getFriendsDb,
   recordMatchResultDb,
   registerOrLoginUser,
+  saveDirectMessageDb,
   searchUsersDb,
   sendFriendRequestDb,
 } from './mongo';
@@ -60,6 +63,7 @@ interface SocketMeta {
 
 export class PresenceRoom extends DurableObject<Env> {
   private sockets = new Map<WebSocket, SocketMeta>();
+  private lastDmAt = new Map<string, number>();
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -226,6 +230,62 @@ export class PresenceRoom extends DurableObject<Env> {
               roomCode: String(msg.roomCode),
               gameId: msg.gameId ? String(msg.gameId) : undefined,
             });
+          }
+        }
+        break;
+      }
+
+      case 'dm:send': {
+        const meta = this.sockets.get(ws);
+        if (!meta || !msg.toUserId) return;
+        const now = Date.now();
+        if (now - (this.lastDmAt.get(meta.userId) || 0) < 250) return; // anti-spam
+        this.lastDmAt.set(meta.userId, now);
+
+        const text = String(msg.text || '').trim().slice(0, 600);
+        const type: 'text' | 'invite' = msg.dmType === 'invite' ? 'invite' : 'text';
+        if (!text) return;
+
+        const saved = await saveDirectMessageDb(this.env.MONGODB_URI, {
+          senderId: meta.userId,
+          recipientId: String(msg.toUserId),
+          senderName: meta.name,
+          senderAvatar: meta.avatar,
+          text,
+          type,
+          inviteMeta: msg.inviteMeta,
+        });
+
+        for (const [targetWs, targetMeta] of this.sockets.entries()) {
+          if (targetMeta.userId === meta.userId || targetMeta.userId === String(msg.toUserId)) {
+            this.send(targetWs, { type: 'dm:message', message: saved });
+          }
+        }
+        break;
+      }
+
+      case 'dm:history': {
+        const meta = this.sockets.get(ws);
+        if (!meta || !msg.peerId) return;
+        const messages = await getDirectHistoryDb(this.env.MONGODB_URI, meta.userId, String(msg.peerId), 50);
+        this.send(ws, { type: 'dm:history', peerId: String(msg.peerId), messages });
+        break;
+      }
+
+      case 'dm:conversations': {
+        const meta = this.sockets.get(ws);
+        if (!meta) return;
+        const conversations = await getConversationsDb(this.env.MONGODB_URI, meta.userId);
+        this.send(ws, { type: 'dm:conversations', conversations });
+        break;
+      }
+
+      case 'dm:typing': {
+        const meta = this.sockets.get(ws);
+        if (!meta || !msg.toUserId) return;
+        for (const [targetWs, targetMeta] of this.sockets.entries()) {
+          if (targetMeta.userId === String(msg.toUserId)) {
+            this.send(targetWs, { type: 'dm:typing', fromUserId: meta.userId });
           }
         }
         break;

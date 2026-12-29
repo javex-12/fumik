@@ -58,6 +58,7 @@ export default function HomePage() {
     onlineCount,
     onlineUsers,
     friendRequests,
+    totalUnread,
     createAndJoinRoom,
     addNotice,
   } = useRealtime();
@@ -251,9 +252,9 @@ export default function HomePage() {
             >
               <Users className="w-4 h-4 shrink-0" />
               <span className="hidden xl:inline">Friends & Chat</span>
-              {friendRequests.length > 0 && (
+              {friendRequests.length + totalUnread > 0 && (
                 <span className="ml-auto w-4 h-4 rounded-full bg-[#ff5c28] text-[#0b0d12] text-[10px] font-bold flex items-center justify-center">
-                  {friendRequests.length}
+                  {friendRequests.length + totalUnread}
                 </span>
               )}
             </button>
@@ -495,7 +496,7 @@ export default function HomePage() {
           className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-[#8b95a7]"
         >
           <Users className="w-4.5 h-4.5" /> Social
-          {friendRequests.length > 0 && (
+          {friendRequests.length + totalUnread > 0 && (
             <span className="absolute top-2 right-4 w-2 h-2 rounded-full bg-[#ff5c28]" />
           )}
         </button>

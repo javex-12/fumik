@@ -226,3 +226,147 @@ export async function recordMatchResultDb(
     await users.updateOne({ _id: new ObjectId(winnerUserId) }, { $inc: incFields });
   }
 }
+
+export function getConversationId(userA: string, userB: string): string {
+  return [userA, userB].sort().join('__');
+}
+
+export async function saveDirectMessageDb(
+  uri: string | undefined,
+  params: {
+    senderId: string;
+    recipientId: string;
+    senderName: string;
+    senderAvatar: string;
+    text: string;
+    type: 'text' | 'invite';
+    inviteMeta?: { roomCode: string; gameId?: string; gameName?: string };
+  }
+) {
+  const conversationId = getConversationId(params.senderId, params.recipientId);
+  const createdAt = new Date();
+  const doc = {
+    conversationId,
+    senderId: params.senderId,
+    recipientId: params.recipientId,
+    senderName: params.senderName,
+    senderAvatar: params.senderAvatar,
+    text: params.text.slice(0, 600),
+    type: params.type,
+    inviteMeta: params.inviteMeta,
+    createdAt,
+  };
+
+  const db = await getDb(uri);
+  let id = crypto.randomUUID();
+  if (db) {
+    try {
+      const inserted = await db.collection('messages').insertOne(doc);
+      id = inserted.insertedId.toString();
+      await db.collection('conversations').updateOne(
+        { conversationId },
+        {
+          $set: {
+            conversationId,
+            participants: [params.senderId, params.recipientId].sort(),
+            lastMessage: params.type === 'invite' ? `🎮 ${params.text}` : doc.text,
+            lastMessageAt: createdAt,
+          },
+        },
+        { upsert: true }
+      );
+    } catch (err) {
+      console.error('Failed to persist DM:', err);
+    }
+  }
+
+  return {
+    id,
+    conversationId,
+    senderId: params.senderId,
+    recipientId: params.recipientId,
+    senderName: params.senderName,
+    senderAvatar: params.senderAvatar,
+    text: doc.text,
+    type: params.type,
+    inviteMeta: params.inviteMeta,
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+export async function getDirectHistoryDb(
+  uri: string | undefined,
+  userA: string,
+  userB: string,
+  limit = 50
+) {
+  const db = await getDb(uri);
+  if (!db) return [];
+  try {
+    const conversationId = getConversationId(userA, userB);
+    const docs = await db
+      .collection('messages')
+      .find({ conversationId })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray();
+
+    return docs.reverse().map((d: any) => ({
+      id: d._id.toString(),
+      conversationId: d.conversationId,
+      senderId: d.senderId,
+      recipientId: d.recipientId,
+      senderName: d.senderName,
+      senderAvatar: d.senderAvatar,
+      text: d.text,
+      type: d.type || 'text',
+      inviteMeta: d.inviteMeta,
+      createdAt: d.createdAt instanceof Date ? d.createdAt.toISOString() : String(d.createdAt),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getConversationsDb(uri: string | undefined, userId: string) {
+  const db = await getDb(uri);
+  if (!db) return [];
+  try {
+    const convs = await db
+      .collection('conversations')
+      .find({ participants: userId })
+      .sort({ lastMessageAt: -1 })
+      .limit(25)
+      .toArray();
+
+    const peerIds = convs
+      .map((c: any) => (c.participants as string[]).find((p) => p !== userId))
+      .filter((id): id is string => Boolean(id && ObjectId.isValid(id)))
+      .map((id) => new ObjectId(id));
+
+    const peerDocs = peerIds.length
+      ? await db
+          .collection<UserDoc>('users')
+          .find({ _id: { $in: peerIds } })
+          .project({ username: 1, avatar: 1 })
+          .toArray()
+      : [];
+    const peerMap = new Map(peerDocs.map((p) => [p._id.toString(), p]));
+
+    return convs.map((c: any) => {
+      const peerId = (c.participants as string[]).find((p) => p !== userId) || '';
+      const peer = peerMap.get(peerId);
+      return {
+        conversationId: c.conversationId,
+        peerId,
+        peerName: peer?.username || 'Player',
+        peerAvatar: peer?.avatar || 'Atlas',
+        lastMessage: c.lastMessage || '',
+        lastMessageAt:
+          c.lastMessageAt instanceof Date ? c.lastMessageAt.toISOString() : String(c.lastMessageAt),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
