@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Crown, RotateCcw, Cpu } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Crown, RotateCcw, Cpu, AlertCircle } from "lucide-react";
 import type { Player } from "@fumik/shared/types";
 import {
   applyChMove,
@@ -35,12 +35,13 @@ export default function CheckersBoard({
   onRematch,
 }: CheckersProps) {
   const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [localBoard, setLocalBoard] = useState<ChPiece[][]>(initialCheckersBoard);
   const [localTurn, setLocalTurn] = useState<1 | 2>(1);
   const [localWinner, setLocalWinner] = useState<1 | 2 | null>(null);
   const [depth, setDepth] = useState(4);
 
-  const board: number[][] = mode === "bot" ? localBoard : state?.board || initialCheckersBoard();
+  const board: ChPiece[][] = mode === "bot" ? localBoard : state?.board || initialCheckersBoard();
   const turn: 1 | 2 = mode === "bot" ? localTurn : state?.turn || 1;
   const status = mode === "bot" ? (localWinner ? "won" : "playing") : state?.status || "playing";
   const winner = mode === "bot" ? localWinner : state?.winner;
@@ -64,6 +65,40 @@ export default function CheckersBoard({
     return { red, black };
   };
 
+  // Compute all legal moves for the active player to highlight valid pieces & landing dots
+  const legalMoves = useMemo(() => {
+    if (!isMyTurn) return [];
+    return getCheckersMoves(board, turn);
+  }, [board, turn, isMyTurn]);
+
+  const hasMandatoryCapture = useMemo(
+    () => legalMoves.some((m) => m.midR !== undefined),
+    [legalMoves]
+  );
+
+  const movablePieces = useMemo(
+    () => new Set(legalMoves.map((m) => `${m.fromR}-${m.fromC}`)),
+    [legalMoves]
+  );
+
+  const targetSquares = useMemo(() => {
+    if (!selected) return new Set<string>();
+    return new Set(
+      legalMoves
+        .filter((m) => m.fromR === selected.r && m.fromC === selected.c)
+        .map((m) => `${m.toR}-${m.toC}`)
+    );
+  }, [legalMoves, selected]);
+
+  // If the current player has 0 legal moves in bot mode, opponent wins
+  useEffect(() => {
+    if (mode !== "bot" || status !== "playing") return;
+    const moves = getCheckersMoves(localBoard, localTurn);
+    if (moves.length === 0) {
+      setLocalWinner(localTurn === 1 ? 2 : 1);
+    }
+  }, [mode, status, localBoard, localTurn]);
+
   useEffect(() => {
     if (mode !== "bot" || status !== "playing" || localTurn !== 2) return;
     const t = window.setTimeout(() => {
@@ -85,33 +120,47 @@ export default function CheckersBoard({
   const handleCell = (r: number, c: number) => {
     if (!isMyTurn) return;
     const piece = board[r][c];
+    setHint(null);
+
     if (selected) {
       if (selected.r === r && selected.c === c) {
         setSelected(null);
         return;
       }
       if (piece === 0) {
-        if (mode === "bot") {
-          const legal = getCheckersMoves(localBoard, 1);
-          const match = legal.find(
-            (m) => m.fromR === selected.r && m.fromC === selected.c && m.toR === r && m.toC === c
-          );
-          if (match) {
+        const match = legalMoves.find(
+          (m) => m.fromR === selected.r && m.fromC === selected.c && m.toR === r && m.toC === c
+        );
+        if (match) {
+          if (mode === "bot") {
             const { board: next } = applyChMove(localBoard, match);
             setLocalBoard(next);
             const cnt = countPieces(next);
             if (cnt.black === 0) setLocalWinner(1);
             else if (cnt.red === 0) setLocalWinner(2);
             else setLocalTurn(2);
+          } else {
+            onMove?.(selected.r, selected.c, r, c);
           }
-        } else {
-          onMove?.(selected.r, selected.c, r, c);
+          setSelected(null);
+          return;
         }
+        if (hasMandatoryCapture) {
+          setHint("A jump capture is mandatory — tap a glowing coral piece and its target dot.");
+        }
+      }
+    }
+
+    if (isMine(piece)) {
+      if (!movablePieces.has(`${r}-${c}`)) {
+        setHint(
+          hasMandatoryCapture
+            ? "Capture available! You must jump with one of the glowing pieces."
+            : "That piece is blocked — pick another piece."
+        );
         setSelected(null);
         return;
       }
-    }
-    if (isMine(piece)) {
       setSelected({ r, c });
     }
   };
@@ -121,6 +170,7 @@ export default function CheckersBoard({
     setLocalTurn(1);
     setLocalWinner(null);
     setSelected(null);
+    setHint(null);
   };
 
   const counts = countPieces(board);
@@ -182,16 +232,27 @@ export default function CheckersBoard({
       <div className="text-sm font-bold text-white text-center">
         {status === "won"
           ? `${winner === 1 ? redPlayer : blackPlayer} wins!`
+          : hasMandatoryCapture && isMyTurn
+          ? "Jump capture required!"
           : isMyTurn
           ? "Your turn"
           : `${turn === 1 ? redPlayer : blackPlayer}'s turn`}
       </div>
+
+      {hint && (
+        <div className="w-full rounded-xl bg-[#ff5c28]/15 border border-[#ff5c28]/35 px-3 py-2 text-xs text-[#ffb096] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-[#ff5c28]" />
+          <span>{hint}</span>
+        </div>
+      )}
 
       <div className="w-full aspect-square rounded-2xl overflow-hidden border border-white/10 shadow-2xl no-select grid grid-cols-8 grid-rows-8">
         {board.map((row, r) =>
           row.map((piece, c) => {
             const isDark = (r + c) % 2 === 1;
             const isSel = selected?.r === r && selected?.c === c;
+            const isTarget = targetSquares.has(`${r}-${c}`);
+            const mustJumpHere = hasMandatoryCapture && movablePieces.has(`${r}-${c}`);
             const isRed = piece === 1 || piece === 3;
             const isBlack = piece === 2 || piece === 4;
             const isKing = piece === 3 || piece === 4;
@@ -204,11 +265,16 @@ export default function CheckersBoard({
                   isDark ? "bg-[#111622]" : "bg-[#222a3a]"
                 } ${isSel ? "!bg-[#ff5c28]/55" : ""}`}
               >
+                {isTarget && (
+                  <span className="w-[34%] h-[34%] rounded-full bg-[#18d88b] shadow-[0_0_12px_rgba(24,216,139,0.75)] pointer-events-none" />
+                )}
                 {(isRed || isBlack) && (
                   <span
                     className={`w-[76%] h-[76%] rounded-full flex items-center justify-center shadow-lg border-2 transition-transform ${
                       isRed ? "bg-[#ff5c28] border-[#ff9b7a]" : "bg-slate-200 border-white"
-                    } ${isSel ? "scale-110" : ""}`}
+                    } ${isSel ? "scale-110" : ""} ${
+                      mustJumpHere ? "ring-2 ring-[#18d88b] ring-offset-2 ring-offset-[#111622] animate-pulse" : ""
+                    }`}
                   >
                     {isKing && <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-[#0b0d12]" />}
                   </span>

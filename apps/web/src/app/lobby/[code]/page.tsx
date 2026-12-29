@@ -45,7 +45,29 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
   const [chessMinutes, setChessMinutes] = useState(5);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [gameQueue, setGameQueue] = useState<MultiplayerGameId[]>([]);
   const lastSeqRef = useRef(0);
+
+  const toggleQueueGame = (id: MultiplayerGameId) => {
+    setGameQueue((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const launchNextInQueue = () => {
+    if (!isHost) return;
+    if (gameQueue.length > 0) {
+      const [nextGame, ...rest] = gameQueue;
+      setGameQueue(rest);
+      sendRoom({
+        type: "game:start",
+        gameType: nextGame,
+        options: nextGame === "chess" ? { timeControlMinutes: chessMinutes } : {},
+      });
+    } else {
+      sendRoom({ type: "game:abort" });
+    }
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -241,7 +263,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
           isDraw={isDrawGame}
           leaderboard={room.players}
           onRematch={rematch}
-          onBackToLobby={isHost ? () => sendRoom({ type: "game:abort" }) : undefined}
+          onBackToLobby={isHost ? launchNextInQueue : undefined}
         />
       )}
 
@@ -414,22 +436,42 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
                 {compatibleGames.map((g) => {
                   const selected = (room.currentGame || initialGame) === g.id;
                   return (
-                    <button
+                    <div
                       key={g.id}
-                      disabled={!isHost}
-                      onClick={() => sendRoom({ type: "game:select", gameType: g.id as MultiplayerGameId })}
                       className={`rounded-2xl border overflow-hidden text-left transition ${
                         selected ? "border-[#ff5c28] bg-[#ff5c28]/10" : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
                       }`}
                     >
-                      <div className="h-18 sm:h-20 border-b border-white/[0.06] overflow-hidden">
-                        <GameArtwork gameId={g.id} />
-                      </div>
-                      <div className="p-2.5 sm:p-3">
-                        <div className="text-xs sm:text-sm font-bold text-white truncate">{g.name}</div>
-                        <div className="text-[10px] text-[#8b95a7]">{g.minPlayers}–{g.maxPlayers}P • {g.duration}</div>
-                      </div>
-                    </button>
+                      <button
+                        disabled={!isHost}
+                        onClick={() => sendRoom({ type: "game:select", gameType: g.id as MultiplayerGameId })}
+                        className="w-full text-left"
+                      >
+                        <div className="h-18 sm:h-20 border-b border-white/[0.06] overflow-hidden">
+                          <GameArtwork gameId={g.id} />
+                        </div>
+                        <div className="p-2.5 pb-1.5">
+                          <div className="text-xs sm:text-sm font-bold text-white truncate">{g.name}</div>
+                          <div className="text-[10px] text-[#8b95a7]">{g.minPlayers}–{g.maxPlayers}P • {g.duration}</div>
+                        </div>
+                      </button>
+                      {isHost && (
+                        <div className="px-2.5 pb-2.5">
+                          <button
+                            onClick={() => toggleQueueGame(g.id as MultiplayerGameId)}
+                            className={`w-full py-1 rounded-lg text-[10px] font-bold transition ${
+                              gameQueue.includes(g.id as MultiplayerGameId)
+                                ? "bg-[#18d88b] text-[#07110d]"
+                                : "bg-white/5 hover:bg-white/10 text-slate-300"
+                            }`}
+                          >
+                            {gameQueue.includes(g.id as MultiplayerGameId)
+                              ? `Queued #${gameQueue.indexOf(g.id as MultiplayerGameId) + 1}`
+                              : "+ Add to Playlist"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
