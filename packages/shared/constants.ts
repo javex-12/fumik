@@ -190,12 +190,30 @@ export const ARCADE_GAMES: GameMeta[] = [
 
 export const ALL_GAMES: GameMeta[] = [...MULTIPLAYER_GAMES, ...ARCADE_GAMES];
 
+export const ROOM_GAMES: GameMeta[] = [
+  ...MULTIPLAYER_GAMES,
+  { ...ARCADE_GAMES[3], maxPlayers: 6, minPlayers: 1, mode: 'multiplayer', tagline: 'Race friends to clear the grid' },
+  { ...ARCADE_GAMES[4], maxPlayers: 8, minPlayers: 1, mode: 'multiplayer', tagline: 'Same secret word — live color race!' },
+  { ...ARCADE_GAMES[5], maxPlayers: 6, minPlayers: 1, mode: 'multiplayer', tagline: 'Turn-based pair duel — up to 6P' },
+  { ...ARCADE_GAMES[0], maxPlayers: 8, minPlayers: 1, mode: 'multiplayer', tagline: '90s live score attack race' },
+  { ...ARCADE_GAMES[1], maxPlayers: 6, minPlayers: 1, mode: 'multiplayer', tagline: '90s survival score race' },
+  { ...ARCADE_GAMES[2], maxPlayers: 8, minPlayers: 1, mode: 'multiplayer', tagline: '90s precision flight race' },
+  { ...ARCADE_GAMES[6], maxPlayers: 6, minPlayers: 1, mode: 'multiplayer', tagline: '90s line-clear score battle' },
+];
+
 export const GAME_TYPES: Record<MultiplayerGameId, string> = {
   chess: 'Chess',
   connect4: 'Connect 4',
   checkers: 'Checkers',
   scribble: 'Canvas Scribble',
   brain: 'Brain War',
+  wordguess: 'Word Strike',
+  memory: 'Memory Grid',
+  minesweeper: 'Minesweeper',
+  '2048': '2048',
+  snake: 'Neon Snake',
+  skyflap: 'Sky Flap',
+  tetris: 'Block Stack',
 };
 
 export function getGameMeta(id: string | null | undefined): GameMeta | undefined {

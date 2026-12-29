@@ -2,7 +2,19 @@ export type GameStatus = 'lobby' | 'playing' | 'gameover';
 
 export type GameCategory = 'strategy' | 'party' | 'trivia' | 'arcade';
 
-export type MultiplayerGameId = 'chess' | 'connect4' | 'checkers' | 'scribble' | 'brain';
+export type MultiplayerGameId =
+  | 'chess'
+  | 'connect4'
+  | 'checkers'
+  | 'scribble'
+  | 'brain'
+  | 'wordguess'
+  | 'memory'
+  | 'minesweeper'
+  | '2048'
+  | 'snake'
+  | 'skyflap'
+  | 'tetris';
 
 export type GameType = MultiplayerGameId;
 

@@ -2,7 +2,7 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MULTIPLAYER_GAMES, getGameMeta } from "@fumik/shared/constants";
+import { ROOM_GAMES, getGameMeta } from "@fumik/shared/constants";
 import type { MultiplayerGameId } from "@fumik/shared/types";
 import { useRealtime } from "@/lib/realtime";
 import { sfx } from "@/lib/sfx";
@@ -16,6 +16,9 @@ import Connect4Board from "@/components/games/Connect4Board";
 import CheckersBoard from "@/components/games/CheckersBoard";
 import ScribbleCanvas from "@/components/games/ScribbleCanvas";
 import BrainWarView from "@/components/games/BrainWarView";
+import WordStrikeMP from "@/components/games/WordStrikeMP";
+import MemoryDuelMP from "@/components/games/MemoryDuelMP";
+import ScoreRaceMP from "@/components/games/ScoreRaceMP";
 import { Bell, BookOpen, Check, Copy, Crown, MessageSquare, Play, Square, Users } from "lucide-react";
 
 export default function LobbyPage({ params }: { params: Promise<{ code: string }> }) {
@@ -254,6 +257,40 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
               onRematch={rematch}
             />
           )}
+          {room.currentGame === "wordguess" && (
+            <WordStrikeMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onGuess={(word) => sendInput({ word })}
+              onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "memory" && (
+            <MemoryDuelMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              onInput={sendInput}
+              onRematch={rematch}
+            />
+          )}
+          {(room.currentGame === "2048" ||
+            room.currentGame === "snake" ||
+            room.currentGame === "skyflap" ||
+            room.currentGame === "tetris" ||
+            room.currentGame === "minesweeper") && (
+            <ScoreRaceMP
+              gameId={room.currentGame}
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              onInput={sendInput}
+              onRematch={rematch}
+            />
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -326,7 +363,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
             <div className="fumik-panel rounded-3xl p-5 space-y-4">
               <h2 className="text-base font-bold text-white">{isHost ? "Select Game" : "Current Game"}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {MULTIPLAYER_GAMES.map((g) => {
+                {ROOM_GAMES.map((g) => {
                   const selected = (room.currentGame || initialGame) === g.id;
                   return (
                     <button

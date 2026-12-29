@@ -25,6 +25,9 @@ import { applyConnect4Input, initConnect4State } from './games/connect4';
 import { applyCheckersInput, initCheckersState } from './games/checkers';
 import { applyScribbleInput, initScribbleState, sanitizeScribbleForPlayer } from './games/scribble';
 import { applyBrainInput, initBrainState, sanitizeBrainForPlayer } from './games/brain';
+import { applyWordGuessInput, initWordGuessState, sanitizeWordGuessForPlayer } from './games/wordguess';
+import { applyMemoryDuelInput, initMemoryDuelState } from './games/memory';
+import { applyScoreRaceInput, initScoreRaceState } from './games/scoreRace';
 
 export interface Env {
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
@@ -357,6 +360,8 @@ export class GameRoom extends DurableObject<Env> {
       gameState = sanitizeScribbleForPlayer(gameState, viewerUserId);
     } else if (room.currentGame === 'brain' && gameState) {
       gameState = sanitizeBrainForPlayer(gameState);
+    } else if (room.currentGame === 'wordguess' && gameState) {
+      gameState = sanitizeWordGuessForPlayer(gameState, viewerUserId);
     }
     const leaderboard = [...room.players]
       .sort((a, b) => b.score - a.score)
@@ -613,6 +618,23 @@ export class GameRoom extends DurableObject<Env> {
         this.room.gameState = initBrainState(questions);
         break;
       }
+      case 'wordguess': {
+        this.room.gameState = initWordGuessState(this.room.players);
+        break;
+      }
+      case 'memory': {
+        this.room.gameState = initMemoryDuelState(this.room.players);
+        break;
+      }
+      case 'minesweeper':
+      case '2048':
+      case 'snake':
+      case 'skyflap':
+      case 'tetris': {
+        const dur = gameType === 'minesweeper' ? 180 : 90;
+        this.room.gameState = initScoreRaceState(this.room.players, gameType, dur);
+        break;
+      }
     }
 
     await this.persist();
@@ -719,6 +741,60 @@ export class GameRoom extends DurableObject<Env> {
         if (res.gameOver) {
           this.room.gameStatus = 'gameover';
           this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'brain', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'wordguess') {
+      const res = applyWordGuessInput(this.room.gameState, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'wordguess', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'memory') {
+      const res = applyMemoryDuelInput(this.room.gameState, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'memory', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'minesweeper' || game === '2048' || game === 'snake' || game === 'skyflap' || game === 'tetris') {
+      const res = applyScoreRaceInput(this.room.gameState, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, game, res.winnerUserId, participants));
         }
         await this.persist();
         this.broadcastRoomState();
