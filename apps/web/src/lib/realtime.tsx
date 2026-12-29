@@ -61,6 +61,8 @@ interface RealtimeContextValue {
   unreadByPeer: Record<string, number>;
   typingByPeer: Record<string, boolean>;
   totalUnread: number;
+  pendingInvites: ToastNotice[];
+  dismissInvite: (id: string) => void;
   sendDm: (toUserId: string, text: string, type?: "text" | "invite", inviteMeta?: { roomCode: string; gameId?: string; gameName?: string }) => void;
   loadDmHistory: (peerId: string) => void;
   loadConversations: () => void;
@@ -125,6 +127,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [unreadByPeer, setUnreadByPeer] = useState<Record<string, number>>({});
   const [typingByPeer, setTypingByPeer] = useState<Record<string, boolean>>({});
+  const [pendingInvites, setPendingInvites] = useState<ToastNotice[]>([]);
   const socialIdRef = useRef<string | null>(null);
   const typingTimersRef = useRef<Record<string, number>>({});
 
@@ -144,11 +147,28 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     setNotices((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
+  const dismissInvite = useCallback((id: string) => {
+    setPendingInvites((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      try { localStorage.setItem("fumik_invites_cache", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
   const addNotice = useCallback(
     (message: string, type: ToastNotice["type"] = "info", extra: Partial<ToastNotice> = {}) => {
       const id = Math.random().toString(36).slice(2, 10);
-      setNotices((prev) => [...prev.slice(-4), { id, message, type, ...extra }]);
-      if (type !== "invite") {
+      const entry: ToastNotice = { id, message, type, ...extra };
+      setNotices((prev) => [...prev.slice(-4), entry]);
+      if (type === "invite" && extra.roomCode) {
+        setPendingInvites((prev) => {
+          const next = [entry, ...prev.filter((x) => x.roomCode !== extra.roomCode)].slice(0, 12);
+          try { localStorage.setItem("fumik_invites_cache", JSON.stringify(next)); } catch {}
+          return next;
+        });
+      }
+      // Keep invites AND friend requests visible until user accepts or dismisses!
+      if (type !== "invite" && type !== "friend-request") {
         window.setTimeout(() => dismissNotice(id), 5000);
       }
     },
@@ -172,6 +192,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (Array.isArray(convCache)) setConversations(convCache);
       const dmCache = JSON.parse(localStorage.getItem("fumik_dm_cache") || "{}");
       if (dmCache && typeof dmCache === "object") setDmMessagesByPeer(dmCache);
+      const invCache = JSON.parse(localStorage.getItem("fumik_invites_cache") || "[]");
+      if (Array.isArray(invCache)) setPendingInvites(invCache);
     } catch {}
   }, []);
 
@@ -569,6 +591,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         unreadByPeer,
         typingByPeer,
         totalUnread,
+        pendingInvites,
+        dismissInvite,
         sendDm,
         loadDmHistory,
         loadConversations,

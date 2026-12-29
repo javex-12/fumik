@@ -68,6 +68,8 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
     unreadByPeer,
     typingByPeer,
     totalUnread,
+    pendingInvites,
+    dismissInvite,
     sendDm,
     loadDmHistory,
     loadConversations,
@@ -244,7 +246,7 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                       }`}
                     >
                       {t === "messages" ? "Chats" : t === "chat" ? "Room" : t}
-                      {t === "friends" && friendRequests.length > 0 && (
+                      {t === "friends" && (friendRequests.length > 0 || pendingInvites.length > 0) && (
                         <span className="w-2 h-2 rounded-full bg-rose-500" />
                       )}
                       {t === "messages" && totalUnread > 0 && (
@@ -484,6 +486,36 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                 )
               ) : (
                 <>
+                  {pendingInvites.length > 0 && (
+                    <div className="space-y-1.5 pb-2">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#18d88b] px-1">Game Invites ({pendingInvites.length})</div>
+                      {pendingInvites.map((inv) => (
+                        <div key={inv.id} className="p-3 rounded-2xl bg-[#18d88b]/10 border border-[#18d88b]/30 space-y-2">
+                          <div className="text-xs font-bold text-white">{inv.message}</div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                dismissInvite(inv.id);
+                                onClose();
+                                const qs = inv.gameId ? `?game=${inv.gameId}` : "";
+                                router.push(`/lobby/${inv.roomCode}${qs}`);
+                              }}
+                              className="flex-1 py-1.5 rounded-xl bg-[#18d88b] text-[#07110d] text-[11px] font-bold"
+                            >
+                              Join {inv.roomCode}
+                            </button>
+                            <button
+                              onClick={() => dismissInvite(inv.id)}
+                              className="px-3 py-1.5 rounded-xl bg-white/10 text-slate-300 text-[11px] font-semibold"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {friendRequests.length > 0 && (
                     <div className="space-y-1.5 pb-2">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5c28] px-1">Pending Requests</div>

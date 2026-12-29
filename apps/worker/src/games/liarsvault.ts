@@ -9,6 +9,17 @@ export interface VaultDeposit {
   actualGems: GemType[];
 }
 
+export interface VaultReveal {
+  senderId: string;
+  callerId: string;
+  claimedGem: GemType;
+  claimedCount: number;
+  actualGems: GemType[];
+  wasHonest: boolean;
+  loserId: string;
+  revealedAt: number;
+}
+
 export interface LiarsVaultState {
   status: 'playing' | 'gameover';
   playerOrder: string[];
@@ -17,6 +28,7 @@ export interface LiarsVaultState {
   hands: Record<string, GemType[]>;
   vaultCount: number;
   lastDeposit: VaultDeposit | null;
+  lastReveal: VaultReveal | null;
   lastLog: string;
   winnerUserId?: string;
 }
@@ -43,6 +55,7 @@ export function initLiarsVaultState(players: Player[]): LiarsVaultState {
     hands,
     vaultCount: 0,
     lastDeposit: null,
+    lastReveal: null,
     lastLog: 'Vault opened! Deposit gems & bluff wisely.',
   };
 }
@@ -67,6 +80,7 @@ export function sanitizeLiarsVaultForPlayer(state: LiarsVaultState, viewerUserId
           claimedCount: state.lastDeposit.claimedCount,
         }
       : null,
+    lastReveal: state.lastReveal,
     lastLog: state.lastLog,
     winnerUserId: state.winnerUserId,
   };
@@ -118,6 +132,7 @@ export function applyLiarsVaultInput(
         hands,
         turnIndex,
         vaultCount: state.vaultCount + actualGems.length,
+        lastReveal: null,
         lastDeposit: {
           senderId: userId,
           claimedGem,
@@ -150,6 +165,17 @@ export function applyLiarsVaultInput(
       ? `HONEST! ${nameOf(senderId)} told the truth — ${nameOf(userId)} lost a life!`
       : `CAUGHT LYING! ${nameOf(senderId)} actually dropped ${actualGems.join(', ').toUpperCase()} and lost a life!`;
 
+    const lastReveal: VaultReveal = {
+      senderId,
+      callerId: userId,
+      claimedGem,
+      claimedCount: state.lastDeposit.claimedCount,
+      actualGems,
+      wasHonest,
+      loserId,
+      revealedAt: Date.now(),
+    };
+
     if (survivors.length <= 1) {
       const winnerUserId = survivors[0] || userId;
       return {
@@ -159,6 +185,7 @@ export function applyLiarsVaultInput(
           hands,
           vaultCount: 0,
           lastDeposit: null,
+          lastReveal,
           status: 'gameover',
           winnerUserId,
           lastLog: log,
@@ -177,6 +204,7 @@ export function applyLiarsVaultInput(
         hands,
         vaultCount: 0,
         lastDeposit: null,
+        lastReveal,
         turnIndex,
         lastLog: log,
       },

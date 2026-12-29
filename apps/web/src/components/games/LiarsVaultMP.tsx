@@ -77,13 +77,41 @@ export default function LiarsVaultMP({ state, players, myUserId, onInput }: Prop
         })}
       </div>
 
+      {/* Dramatic BS Reveal Banner */}
+      {state.lastReveal && (
+        <div className={`w-full rounded-3xl border-2 p-4 text-center space-y-3 ${
+          state.lastReveal.wasHonest
+            ? "bg-[#18d88b]/12 border-[#18d88b]/50"
+            : "bg-rose-500/15 border-rose-500/60"
+        }`}>
+          <div className={`text-xs font-bold uppercase tracking-[0.2em] ${
+            state.lastReveal.wasHonest ? "text-[#18d88b]" : "text-rose-400"
+          }`}>
+            {state.lastReveal.wasHonest ? "Honest Deposit! Caller Lost 1 Heart" : "Busted Lying! Sender Lost 1 Heart"}
+          </div>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <span className="text-xs text-slate-300">
+              Claimed <b>{state.lastReveal.claimedCount}× {state.lastReveal.claimedGem.toUpperCase()}</b> → Actually:
+            </span>
+            {(state.lastReveal.actualGems || []).map((g: string, i: number) => {
+              const st = GEM_STYLE[g] || GEM_STYLE.ruby;
+              return (
+                <span key={i} className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold uppercase inline-flex items-center gap-1 ${st.frame} ${st.text}`}>
+                  <Gem className="w-3 h-3" /> {st.label}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* High-Stakes Felt Vault Table */}
       <div className="w-full rounded-[2rem] border border-amber-400/20 bg-[radial-gradient(circle_at_center,#172033_0%,#0b0f18_75%)] p-6 sm:p-8 text-center space-y-4 shadow-2xl">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/50 border border-white/10 font-mono text-xs font-bold text-amber-300">
           <Vault className="w-3.5 h-3.5" /> POT: {state.vaultCount} GEMS
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
             {lastDeposit ? (
               <>
@@ -98,7 +126,11 @@ export default function LiarsVaultMP({ state, players, myUserId, onInput }: Prop
               `Waiting on ${activeName}`
             )}
           </div>
-          <p className="text-xs text-slate-400">{state.lastLog}</p>
+          <p className="text-xs text-slate-300">
+            {canCallBs
+              ? "Don't believe them? Call BS! — or pick 1–2 gems below to keep playing."
+              : state.lastLog}
+          </p>
         </div>
 
         {canCallBs && (
