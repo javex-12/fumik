@@ -21,6 +21,11 @@ import BrainWarView from "@/components/games/BrainWarView";
 import WordStrikeMP from "@/components/games/WordStrikeMP";
 import MemoryDuelMP from "@/components/games/MemoryDuelMP";
 import ScoreRaceMP from "@/components/games/ScoreRaceMP";
+import HotWireMP from "@/components/games/HotWireMP";
+import LiarsVaultMP from "@/components/games/LiarsVaultMP";
+import HexCollapseMP from "@/components/games/HexCollapseMP";
+import Sabotage99MP from "@/components/games/Sabotage99MP";
+import SuspensionMP from "@/components/games/SuspensionMP";
 import { Bell, BookOpen, Check, Copy, Crown, MessageSquare, Play, Square, Users } from "lucide-react";
 
 export default function LobbyPage({ params }: { params: Promise<{ code: string }> }) {
@@ -354,6 +359,48 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
               isHost={isHost}
               onInput={sendInput}
               onRematch={rematch}
+            />
+          )}
+          {room.currentGame === "hotwire" && (
+            <HotWireMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              onInput={sendInput}
+            />
+          )}
+          {room.currentGame === "liarsvault" && (
+            <LiarsVaultMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onInput={sendInput}
+            />
+          )}
+          {room.currentGame === "hexcollapse" && (
+            <HexCollapseMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onInput={sendInput}
+            />
+          )}
+          {room.currentGame === "sabotage99" && (
+            <Sabotage99MP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              onInput={sendInput}
+            />
+          )}
+          {room.currentGame === "suspension" && (
+            <SuspensionMP
+              state={room.gameState}
+              players={room.players}
+              myUserId={userId}
+              isHost={isHost}
+              onInput={sendInput}
             />
           )}
         </div>

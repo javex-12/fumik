@@ -131,4 +131,55 @@ export const GAME_RULES: Record<string, GameRuleSpec> = {
     ],
     controls: ['Left / Right', 'Up = Rotate', 'Space = Hard Drop', 'Touch Buttons'],
   },
+  hotwire: {
+    id: 'hotwire',
+    headline: 'Pass the ticking bomb before it blows — sabotage anyone.',
+    bullets: [
+      'The fuse is hidden! Watch the heat pulse (Warm → Smoking → Critical).',
+      'Tap any living player to throw the bomb. Use Mirror to bounce it back, Lock to jam them, or Fake Toss to bait them.',
+      'Eliminated players become Ghosts and can cast Chaos Votes to disrupt survivors.',
+    ],
+    controls: ['Tap player = Throw', 'Sabotage Cards'],
+    tip: 'Save your Mirror card until the heat meter turns red!',
+  },
+  liarsvault: {
+    id: 'liarsvault',
+    headline: 'Bluff your deposits into the vault — slam BS! to catch liars.',
+    bullets: [
+      'On your turn, deposit 1–2 secret gems and declare what you claimed to put in.',
+      'Any other player can slam BS! immediately. If you lied, you eat the entire vault penalty and lose a life.',
+      'Wrongly calling BS on an honest deposit costs the accuser a life instead!',
+    ],
+    controls: ['Pick gem(s)', 'Claim type', 'Slam BS!'],
+  },
+  hexcollapse: {
+    id: 'hexcollapse',
+    headline: 'Every tile cracks and vanishes behind you — last survivor wins.',
+    bullets: [
+      'Move to any glowing adjacent hex tile before your current tile collapses.',
+      'Corner friends to cut off their escape routes and watch them fall.',
+      'Collect power-ups: Shockwave blasts neighbors away; Swap trades spots with a random rival.',
+    ],
+    controls: ['Tap adjacent hex', 'Power-up button'],
+  },
+  sabotage99: {
+    id: 'sabotage99',
+    headline: 'Sprint to 100% while ruining whoever is in 1st place.',
+    bullets: [
+      'Tap BOOST rapidly to sprint ahead and earn sabotage coins.',
+      'Spend coins on the leader: Flip Screen, Ink Splat, or Shrink Button.',
+      'First player to reach 100% wins — expect total chaos near the finish!',
+    ],
+    controls: ['Tap Boost', 'Sabotage Shop'],
+  },
+  suspension: {
+    id: 'suspension',
+    headline: 'Fix all 6 reactor nodes before meltdown — expose the secret traitor.',
+    bullets: [
+      'Crew members repair damaged nodes. 1–2 secret Saboteurs look identical and can break them!',
+      'Call an Emergency Vote to discuss in live voice chat and eject the suspect.',
+      'Crew wins by fixing all 6 nodes or ejecting every Saboteur. Saboteurs win if meltdown hits 0%.',
+    ],
+    controls: ['Repair / Break Node', 'Emergency Vote'],
+  },
 };

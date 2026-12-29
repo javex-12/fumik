@@ -28,6 +28,11 @@ import { applyBrainInput, initBrainState, sanitizeBrainForPlayer } from './games
 import { applyWordGuessInput, initWordGuessState, sanitizeWordGuessForPlayer } from './games/wordguess';
 import { applyMemoryDuelInput, initMemoryDuelState } from './games/memory';
 import { applyScoreRaceInput, initScoreRaceState } from './games/scoreRace';
+import { applyHotWireInput, initHotWireState, sanitizeHotWireForPlayer } from './games/hotwire';
+import { applyLiarsVaultInput, initLiarsVaultState, sanitizeLiarsVaultForPlayer } from './games/liarsvault';
+import { applyHexCollapseInput, initHexCollapseState } from './games/hexcollapse';
+import { applySabotage99Input, initSabotage99State } from './games/sabotage99';
+import { applySuspensionInput, initSuspensionState, sanitizeSuspensionForPlayer } from './games/suspension';
 
 export interface Env {
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
@@ -362,6 +367,12 @@ export class GameRoom extends DurableObject<Env> {
       gameState = sanitizeBrainForPlayer(gameState);
     } else if (room.currentGame === 'wordguess' && gameState) {
       gameState = sanitizeWordGuessForPlayer(gameState, viewerUserId);
+    } else if (room.currentGame === 'hotwire' && gameState) {
+      gameState = sanitizeHotWireForPlayer(gameState);
+    } else if (room.currentGame === 'liarsvault' && gameState) {
+      gameState = sanitizeLiarsVaultForPlayer(gameState, viewerUserId);
+    } else if (room.currentGame === 'suspension' && gameState) {
+      gameState = sanitizeSuspensionForPlayer(gameState, viewerUserId);
     }
     const leaderboard = [...room.players]
       .sort((a, b) => b.score - a.score)
@@ -665,6 +676,26 @@ export class GameRoom extends DurableObject<Env> {
         this.room.gameState = initScoreRaceState(this.room.players, gameType, dur);
         break;
       }
+      case 'hotwire': {
+        this.room.gameState = initHotWireState(this.room.players);
+        break;
+      }
+      case 'liarsvault': {
+        this.room.gameState = initLiarsVaultState(this.room.players);
+        break;
+      }
+      case 'hexcollapse': {
+        this.room.gameState = initHexCollapseState(this.room.players);
+        break;
+      }
+      case 'sabotage99': {
+        this.room.gameState = initSabotage99State(this.room.players);
+        break;
+      }
+      case 'suspension': {
+        this.room.gameState = initSuspensionState(this.room.players);
+        break;
+      }
     }
 
     await this.persist();
@@ -825,6 +856,96 @@ export class GameRoom extends DurableObject<Env> {
             if (w) w.score += 1;
           }
           this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, game, res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'hotwire') {
+      const res = applyHotWireInput(this.room.gameState, this.room.players, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'hotwire', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'liarsvault') {
+      const res = applyLiarsVaultInput(this.room.gameState, this.room.players, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'liarsvault', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'hexcollapse') {
+      const res = applyHexCollapseInput(this.room.gameState, this.room.players, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'hexcollapse', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'sabotage99') {
+      const res = applySabotage99Input(this.room.gameState, this.room.players, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'sabotage99', res.winnerUserId, participants));
+        }
+        await this.persist();
+        this.broadcastRoomState();
+      }
+      return;
+    }
+
+    if (game === 'suspension') {
+      const res = applySuspensionInput(this.room.gameState, this.room.players, userId, data);
+      if (res.changed) {
+        this.room.gameState = res.state;
+        if (res.gameOver) {
+          this.room.gameStatus = 'gameover';
+          if (res.winnerUserId) {
+            const w = this.room.players.find((p) => p.userId === res.winnerUserId);
+            if (w) w.score += 1;
+          }
+          this.ctx.waitUntil(recordMatchResultDb(this.env.MONGODB_URI, 'suspension', res.winnerUserId, participants));
         }
         await this.persist();
         this.broadcastRoomState();

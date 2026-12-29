@@ -14,7 +14,12 @@ export type MultiplayerGameId =
   | '2048'
   | 'snake'
   | 'skyflap'
-  | 'tetris';
+  | 'tetris'
+  | 'hotwire'
+  | 'liarsvault'
+  | 'hexcollapse'
+  | 'sabotage99'
+  | 'suspension';
 
 export type GameType = MultiplayerGameId;
 

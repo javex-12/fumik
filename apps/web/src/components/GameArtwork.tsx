@@ -271,6 +271,83 @@ export default function GameArtwork({ gameId }: { gameId: string }) {
         </svg>
       );
 
+    case "hotwire":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <circle cx="120" cy="66" r="30" fill="#172030" stroke="#ff5c28" strokeWidth="3" />
+          <circle cx="120" cy="66" r="14" fill="#ff5c28" opacity="0.25" />
+          <path d="M120 36 C120 20, 146 16, 152 28" fill="none" stroke="#facc15" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="152" cy="28" r="6" fill="#ff5c28" />
+          <circle cx="152" cy="28" r="11" fill="none" stroke="#facc15" strokeWidth="2" opacity="0.6" />
+          <rect x="108" y="61" width="24" height="10" rx="4" fill="#ff5c28" />
+        </svg>
+      );
+
+    case "liarsvault":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="52" y="28" width="42" height="62" rx="8" fill="#172030" stroke="rgba(255,255,255,0.14)" transform="rotate(-10 73 59)" />
+          <rect x="99" y="24" width="42" height="66" rx="8" fill="#1d2638" stroke="#ff5c28" strokeWidth="2.5" />
+          <rect x="146" y="28" width="42" height="62" rx="8" fill="#172030" stroke="rgba(255,255,255,0.14)" transform="rotate(10 167 59)" />
+          <polygon points="120,42 132,57 120,72 108,57" fill="#ff5c28" />
+        </svg>
+      );
+
+    case "hexcollapse":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          {[
+            { x: 64, y: 24, c: "#182132" },
+            { x: 96, y: 24, c: "#ff5c28" },
+            { x: 128, y: 24, c: "#182132" },
+            { x: 160, y: 24, c: "#0e131e" },
+            { x: 64, y: 54, c: "#182132" },
+            { x: 96, y: 54, c: "#0d111a" },
+            { x: 128, y: 54, c: "#18d88b" },
+            { x: 160, y: 54, c: "#182132" },
+            { x: 64, y: 84, c: "#0d111a" },
+            { x: 96, y: 84, c: "#182132" },
+            { x: 128, y: 84, c: "#182132" },
+            { x: 160, y: 84, c: "#182132" },
+          ].map((t, i) => (
+            <rect key={i} x={t.x} y={t.y} width="26" height="24" rx="6" fill={t.c} stroke="rgba(255,255,255,0.06)" />
+          ))}
+        </svg>
+      );
+
+    case "sabotage99":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <rect x="30" y="30" width="180" height="14" rx="7" fill="#172030" />
+          <rect x="30" y="30" width="142" height="14" rx="7" fill="#ff5c28" />
+          <rect x="30" y="56" width="180" height="14" rx="7" fill="#172030" />
+          <rect x="30" y="56" width="110" height="14" rx="7" fill="#18d88b" />
+          <rect x="30" y="82" width="180" height="14" rx="7" fill="#172030" />
+          <rect x="30" y="82" width="76" height="14" rx="7" fill="#e2e8f0" />
+          <polygon points="184,22 198,28 184,34" fill="#facc15" />
+        </svg>
+      );
+
+    case "suspension":
+      return (
+        <svg viewBox="0 0 240 120" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#0b0f17" />
+          <circle cx="120" cy="60" r="36" fill="none" stroke="#18d88b" strokeWidth="4" strokeDasharray="18 10" opacity="0.5" />
+          <circle cx="120" cy="60" r="18" fill="#172030" stroke="#ff5c28" strokeWidth="3" />
+          <circle cx="120" cy="60" r="6" fill="#ff5c28" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            const cx = 120 + Math.cos(rad) * 36;
+            const cy = 60 + Math.sin(rad) * 36;
+            return <circle key={deg} cx={cx} cy={cy} r="5" fill={deg === 120 ? "#ff5c28" : "#18d88b"} />;
+          })}
+        </svg>
+      );
+
     default:
       return <div className="w-full h-full bg-[#0b0f17]" />;
   }
