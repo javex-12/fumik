@@ -197,30 +197,32 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
       rightSlot={
         <>
           <VoiceBar />
-          <button
-            onClick={() => setRulesOpen(true)}
-            className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
-            title="Rules"
-          >
-            <BookOpen className="w-4 h-4" />
-          </button>
-          <button
-            onClick={copyInvite}
-            className="h-9 px-3 rounded-xl bg-[#ff5c28]/15 hover:bg-[#ff5c28]/25 border border-[#ff5c28]/35 text-[#ff865f] text-xs font-bold flex items-center gap-1.5 transition"
-          >
-            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{copied ? "Copied" : "Invite"}</span>
-          </button>
-          <button
-            onClick={() => { setSocialTab("online"); setSocialOpen(true); }}
-            className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
-            title="Friends"
-          >
-            <Users className="w-4 h-4" />
-          </button>
+          <div className="hidden md:flex items-center gap-2">
+            <button
+              onClick={() => setRulesOpen(true)}
+              className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+              title="Rules"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
+            <button
+              onClick={copyInvite}
+              className="h-9 px-3 rounded-xl bg-[#ff5c28]/15 hover:bg-[#ff5c28]/25 border border-[#ff5c28]/35 text-[#ff865f] text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? "Copied" : "Invite"}</span>
+            </button>
+            <button
+              onClick={() => { setSocialTab("online"); setSocialOpen(true); }}
+              className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+              title="Friends"
+            >
+              <Users className="w-4 h-4" />
+            </button>
+          </div>
           <button
             onClick={() => { setSocialTab("chat"); setSocialOpen(true); }}
-            className="relative w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"
+            className="relative w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center shrink-0"
             title="Chat"
           >
             <MessageSquare className="w-4 h-4" />
@@ -231,13 +233,46 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
           {isPlaying && isHost && (
             <button
               onClick={() => sendRoom({ type: "game:abort" })}
-              className="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 flex items-center justify-center transition"
+              className="hidden md:flex w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 items-center justify-center transition"
               title="Back to lobby"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
             </button>
           )}
         </>
+      }
+      mobileBarSlot={
+        <div className="flex items-center gap-1.5 w-full justify-between">
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={copyInvite}
+              className="h-8 px-2.5 rounded-lg bg-[#ff5c28]/15 border border-[#ff5c28]/35 text-[#ff865f] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap"
+            >
+              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              {copied ? "Copied" : "Invite"}
+            </button>
+            <button
+              onClick={() => setRulesOpen(true)}
+              className="h-8 px-2.5 rounded-lg fumik-btn-ghost text-[11px] flex items-center gap-1 whitespace-nowrap"
+            >
+              <BookOpen className="w-3 h-3" /> Rules
+            </button>
+            <button
+              onClick={() => { setSocialTab("online"); setSocialOpen(true); }}
+              className="h-8 px-2.5 rounded-lg fumik-btn-ghost text-[11px] flex items-center gap-1 whitespace-nowrap"
+            >
+              <Users className="w-3 h-3" /> Friends
+            </button>
+          </div>
+          {isPlaying && isHost && (
+            <button
+              onClick={() => sendRoom({ type: "game:abort" })}
+              className="h-8 px-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <Square className="w-3 h-3 fill-current" /> End
+            </button>
+          )}
+        </div>
       }
     >
       <ToastCenter />

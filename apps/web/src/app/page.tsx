@@ -316,30 +316,38 @@ export default function HomePage() {
         </header>
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
-          {/* App Quick-Action Bar (Replaces Website Hero) */}
-          <section className="grid grid-cols-3 gap-2.5 sm:gap-3">
-            <button
+          {/* App Quick-Action Bar */}
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-3 gap-2.5 sm:gap-3.5"
+          >
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={() => { sfx.tap(); createAndJoinRoom("chess"); }}
               className="h-14 sm:h-16 rounded-2xl fumik-btn-primary px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-sm"
             >
               <Plus className="w-4 h-4" />
               <span>New Room</span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={() => { sfx.tap(); setJoinOpen(true); }}
               className="h-14 sm:h-16 rounded-2xl fumik-btn-ghost px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-sm"
             >
               <ArrowRight className="w-4 h-4 text-[#ff5c28]" />
               <span>Join Code</span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={() => requestBotGame("chess")}
               className="h-14 sm:h-16 rounded-2xl fumik-btn-ghost px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-sm"
             >
               <Bot className="w-4 h-4 text-[#18d88b]" />
               <span>vs Smart AI</span>
-            </button>
-          </section>
+            </motion.button>
+          </motion.section>
 
           {/* Online Players Strip */}
           {otherOnline.length > 0 && (
@@ -370,19 +378,30 @@ export default function HomePage() {
           {/* Filter Pills + Compact Records */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-0.5">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => { sfx.tap(); setFilter(f.id); }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-                    filter === f.id
-                      ? "bg-[#ff5c28] text-[#0b0d12] font-bold"
-                      : "bg-white/[0.04] border border-white/[0.07] text-[#8b95a7] hover:text-white"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+              {FILTERS.map((f) => {
+                const isActive = filter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    onClick={() => { sfx.tap(); setFilter(f.id); }}
+                    className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                      isActive ? "text-[#0b0d12] font-bold" : "text-[#8b95a7] hover:text-white"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="activeFilterPill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-[#ff5c28] shadow-md shadow-[#ff5c28]/25"
+                      />
+                    )}
+                    {!isActive && (
+                      <span className="absolute inset-0 rounded-xl bg-white/[0.04] border border-white/[0.07]" />
+                    )}
+                    <span className="relative z-10">{f.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {(bests.g2048 > 0 || bests.snake > 0 || bests.tetris > 0) && (
@@ -395,15 +414,25 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Native Game Grid */}
+          {/* Native Game Grid with Staggered Spring Entrance */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {games.map((game) => (
-              <div
+            {games.map((game, idx) => (
+              <motion.div
                 key={game.id}
-                className="fumik-panel fumik-panel-hover rounded-2xl overflow-hidden flex flex-col"
+                layout
+                initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  duration: 0.3,
+                  delay: Math.min(idx * 0.03, 0.28),
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group fumik-panel fumik-panel-hover rounded-2xl overflow-hidden flex flex-col"
               >
                 <div className="relative h-24 sm:h-32 border-b border-white/[0.06] overflow-hidden">
-                  <GameArtwork gameId={game.id} />
+                  <div className="w-full h-full transition-transform duration-300 group-hover:scale-105">
+                    <GameArtwork gameId={game.id} />
+                  </div>
                   <div className="absolute top-2 left-2 flex gap-1">
                     {game.supportsBot && (
                       <span className="px-1.5 py-0.5 rounded bg-[#ff5c28] text-[#0b0d12] font-mono text-[9px] font-bold uppercase">
@@ -451,7 +480,7 @@ export default function HomePage() {
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </main>
