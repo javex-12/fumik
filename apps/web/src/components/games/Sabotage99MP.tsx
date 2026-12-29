@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, Droplets, Minimize2, RotateCcw, Zap } from "lucide-react";
+import { Coins, Droplets, Flag, Minimize2, RotateCcw, Zap } from "lucide-react";
 import type { Player } from "@fumik/shared/types";
 import { sfx } from "@/lib/sfx";
 
@@ -25,96 +25,105 @@ export default function Sabotage99MP({ state, players, myUserId, onInput }: Prop
     .map((p) => ({ ...p, pct: Math.round(state.progress?.[p.userId] || 0) }))
     .sort((a, b) => b.pct - a.pct);
 
+  const leaderName = ranked.find((r) => r.userId !== myUserId)?.name || "Leader";
+
   return (
-    <div
-      className={`relative w-full max-w-2xl mx-auto flex flex-col gap-5 items-center transition-transform duration-300 ${
-        isFlipped ? "rotate-180" : ""
-      }`}
-    >
-      {/* Ink Splat Sabotage Overlay */}
+    <div className={`relative w-full max-w-3xl mx-auto flex flex-col gap-5 items-center transition-transform duration-300 ${isFlipped ? "rotate-180" : ""}`}>
       {isInked && (
-        <div className="pointer-events-none fixed inset-0 z-[120] flex items-center justify-center bg-[#07090e]/60 backdrop-blur-md">
-          <div className="px-6 py-4 rounded-3xl bg-[#ff5c28] text-[#0b0d12] font-display font-bold text-2xl">
+        <div className="pointer-events-none fixed inset-0 z-[120] flex items-center justify-center bg-[#07090e]/75 backdrop-blur-md">
+          <div className="px-7 py-5 rounded-3xl bg-[#ff5c28] text-[#0b0d12] font-display font-bold text-2xl shadow-2xl">
             INK SPLATTED by {myFx.byName}!
           </div>
         </div>
       )}
 
-      {/* Race Track */}
-      <div className="w-full fumik-panel rounded-3xl p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5c28]">
-            {state.lastLog}
-          </span>
-          <span className="px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 font-mono text-xs font-bold flex items-center gap-1">
+      {/* Multi-Lane Speedway */}
+      <div className="w-full fumik-panel rounded-3xl p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-[#ff865f] truncate">{state.lastLog}</span>
+          <span className="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 font-mono text-xs font-bold flex items-center gap-1.5 shrink-0">
             <Coins className="w-3.5 h-3.5" /> {myCoins}
           </span>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="relative space-y-3 pt-2">
+          {/* Distance markers */}
+          <div className="flex justify-between text-[9px] font-mono font-bold text-slate-600 px-1">
+            <span>START</span><span>25%</span><span>50%</span><span>75%</span><span className="text-[#18d88b] flex items-center gap-0.5"><Flag className="w-2.5 h-2.5" /> FINISH</span>
+          </div>
+
           {ranked.map((r, i) => (
-            <div key={r.userId} className="space-y-1">
-              <div className="flex justify-between text-xs font-semibold">
-                <span className="text-white truncate">
-                  #{i + 1} {r.name} {r.userId === myUserId ? "(You)" : ""}
-                </span>
-                <span className="font-mono text-[#18d88b]">{r.pct}%</span>
-              </div>
-              <div className="h-3 rounded-full bg-[#0a0e16] overflow-hidden border border-white/5">
-                <div
-                  className={`h-full rounded-full transition-all duration-150 ${
-                    r.userId === myUserId ? "bg-[#ff5c28]" : i === 0 ? "bg-amber-400" : "bg-[#18d88b]"
-                  }`}
-                  style={{ width: `${r.pct}%` }}
-                />
+            <div key={r.userId} className="relative h-11 rounded-2xl bg-[#0a0e16] border border-white/[0.06] overflow-hidden flex items-center px-3">
+              <div
+                className={`absolute inset-y-0 left-0 transition-all duration-150 ${
+                  r.userId === myUserId
+                    ? "bg-gradient-to-r from-[#ff5c28]/35 to-[#ff5c28]/70"
+                    : i === 0
+                    ? "bg-gradient-to-r from-amber-500/25 to-amber-400/55"
+                    : "bg-gradient-to-r from-[#18d88b]/20 to-[#18d88b]/45"
+                }`}
+                style={{ width: `${r.pct}%` }}
+              />
+              <div className="relative z-10 flex items-center justify-between w-full">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono text-[10px] font-bold text-white/70 w-5">#{i + 1}</span>
+                  <img
+                    src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${r.avatar || "Atlas"}`}
+                    alt=""
+                    className="w-6 h-6 rounded-md bg-black/50 shrink-0"
+                  />
+                  <span className="text-xs font-bold text-white truncate">{r.name}</span>
+                </div>
+                <span className="font-mono text-xs font-bold text-white">{r.pct}%</span>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Tap Boost Button */}
+      {/* Boost Pad */}
       <button
         onClick={() => { sfx.tap(); onInput({ action: "boost" }); }}
-        className={`rounded-3xl fumik-btn-primary font-display font-bold flex items-center justify-center gap-2 shadow-2xl shadow-[#ff5c28]/25 active:scale-95 transition ${
-          isShrunk ? "w-28 h-12 text-xs" : "w-full max-w-sm h-24 text-2xl"
+        className={`rounded-3xl bg-gradient-to-b from-[#ff774a] to-[#e04819] hover:from-[#ff8861] hover:to-[#ff5c28] text-[#0b0d12] font-display font-bold flex items-center justify-center gap-2.5 shadow-[0_12px_35px_rgba(255,92,40,0.35)] active:scale-95 transition ${
+          isShrunk ? "w-28 h-12 text-xs" : "w-full max-w-md h-24 text-3xl"
         }`}
       >
-        <Zap className="w-6 h-6 fill-current" /> BOOST!
+        <Zap className="w-7 h-7 fill-current" /> BOOST
       </button>
 
-      {/* Sabotage Shop (targets 1st place automatically!) */}
-      <div className="w-full fumik-panel rounded-2xl p-3 space-y-2">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] text-center">
-          Sabotage 1st Place
+      {/* Sabotage Arsenal */}
+      <div className="w-full fumik-panel rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] px-1">
+          <span>Sabotage Arsenal</span>
+          <span>Target: <b className="text-rose-400">{leaderName}</b></span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
             disabled={myCoins < 10}
             onClick={() => { sfx.ready(); onInput({ action: "sabotage", type: "shrink" }); }}
-            className="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-amber-400/20 border border-white/10 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
+            className="py-3 px-2 rounded-2xl bg-gradient-to-b from-amber-500/15 to-[#0d111a] border border-amber-400/30 hover:border-amber-400 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
           >
-            <Minimize2 className="w-4 h-4 text-amber-400" />
-            <span>Shrink</span>
-            <span className="font-mono text-[10px] text-[#8b95a7]">10c</span>
+            <Minimize2 className="w-4 h-4 text-amber-300" />
+            <span className="text-white">Shrink</span>
+            <span className="font-mono text-[10px] text-amber-300">10c</span>
           </button>
           <button
             disabled={myCoins < 15}
             onClick={() => { sfx.ready(); onInput({ action: "sabotage", type: "ink" }); }}
-            className="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-sky-400/20 border border-white/10 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
+            className="py-3 px-2 rounded-2xl bg-gradient-to-b from-sky-500/15 to-[#0d111a] border border-sky-400/30 hover:border-sky-400 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
           >
-            <Droplets className="w-4 h-4 text-sky-400" />
-            <span>Ink Splat</span>
-            <span className="font-mono text-[10px] text-[#8b95a7]">15c</span>
+            <Droplets className="w-4 h-4 text-sky-300" />
+            <span className="text-white">Ink Splat</span>
+            <span className="font-mono text-[10px] text-sky-300">15c</span>
           </button>
           <button
             disabled={myCoins < 20}
             onClick={() => { sfx.ready(); onInput({ action: "sabotage", type: "flip" }); }}
-            className="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
+            className="py-3 px-2 rounded-2xl bg-gradient-to-b from-rose-500/15 to-[#0d111a] border border-rose-500/30 hover:border-rose-400 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-35 transition"
           >
-            <RotateCcw className="w-4 h-4 text-rose-400" />
-            <span>Flip</span>
-            <span className="font-mono text-[10px] text-[#8b95a7]">20c</span>
+            <RotateCcw className="w-4 h-4 text-rose-300" />
+            <span className="text-white">Flip Screen</span>
+            <span className="font-mono text-[10px] text-rose-300">20c</span>
           </button>
         </div>
       </div>

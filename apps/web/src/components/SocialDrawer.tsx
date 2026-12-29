@@ -22,6 +22,24 @@ import {
 
 const QUICK_REACTIONS = ["GG!", "Nice move!", "Rematch?", "🔥", "😅"];
 
+function timeAgo(iso?: string) {
+  if (!iso) return "";
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diff < 60) return "now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  return `${Math.floor(diff / 86400)}d`;
+}
+
+function fmtTime(iso?: string) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
 interface SocialDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -35,7 +53,6 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
     socialUserId,
     userId,
     onlineUsers,
-    onlineCount,
     friends,
     friendRequests,
     searchResults,
@@ -125,9 +142,7 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
           const data = await res.json();
           if (data?.code) code = String(data.code);
         }
-      } catch {
-        // fallback code
-      }
+      } catch {}
     }
     sendDm(activePeer.userId, `Challenge to ${gameName}`, "invite", {
       roomCode: code,
@@ -157,107 +172,117 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[140]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[140]"
           />
           <motion.aside
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 280 }}
-            className="fixed right-0 top-0 bottom-0 w-full max-w-sm bg-[#0f131d] border-l border-white/10 z-[150] flex flex-col shadow-2xl"
+            transition={{ type: "spring", damping: 28, stiffness: 300 }}
+            className="fixed right-0 top-0 bottom-0 w-full max-w-sm bg-[#0b0f18] border-l border-white/[0.08] z-[150] flex flex-col shadow-2xl"
           >
             {/* Header */}
-            <div className="p-4 border-b border-white/10 flex items-center justify-between gap-2">
+            <div className="h-16 px-4 border-b border-white/[0.07] bg-[#0f1420]/90 backdrop-blur flex items-center justify-between gap-2 shrink-0">
               {activePeer && tab === "messages" ? (
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     onClick={() => { setActivePeer(null); setChallengeOpen(false); }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                    className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center shrink-0"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
-                  <img
-                    src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${activePeer.avatar || "Atlas"}`}
-                    alt=""
-                    className="w-8 h-8 rounded-lg bg-[#07090e] shrink-0"
-                  />
+                  <div className="relative shrink-0">
+                    <img
+                      src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${activePeer.avatar || "Atlas"}`}
+                      alt=""
+                      className="w-9 h-9 rounded-xl bg-[#07090e] border border-white/10"
+                    />
+                    {activePeer.isOnline && (
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#18d88b] border-2 border-[#0f1420]" />
+                    )}
+                  </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-white truncate">{activePeer.name}</div>
-                    <div className="text-[10px] text-[#18d88b]">
-                      {isPeerTyping ? "Typing..." : activePeer.isOnline ? "Online" : "Direct message"}
+                    <div className="text-sm font-bold text-white truncate leading-tight">{activePeer.name}</div>
+                    <div className={`text-[10px] font-medium ${isPeerTyping ? "text-[#ff5c28]" : activePeer.isOnline ? "text-[#18d88b]" : "text-slate-500"}`}>
+                      {isPeerTyping ? "typing..." : activePeer.isOnline ? "Active now" : "Offline"}
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#ff5c28]" />
-                  <span className="font-semibold text-sm text-white">Social & Chat</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#18d88b]/15 text-[#18d88b] text-[10px] font-bold">
-                    {onlineCount} online
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#ff5c28]/15 border border-[#ff5c28]/30 flex items-center justify-center">
+                    <Users className="w-4 h-4 text-[#ff5c28]" />
+                  </div>
+                  <div>
+                    <div className="font-display font-bold text-sm text-white leading-none">Social</div>
+                    <div className="text-[10px] text-[#18d88b] font-semibold mt-0.5">
+                      {others.length} other{others.length === 1 ? "" : "s"} online
+                    </div>
+                  </div>
                 </div>
               )}
 
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition shrink-0"
+                className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition shrink-0"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Tabs (hidden when inside active DM thread) */}
+            {/* Segmented Tab Bar */}
             {!(activePeer && tab === "messages") && (
-              <div className="p-2.5 border-b border-white/5 flex gap-1">
-                {(["online", "friends", "messages", ...(roomCode ? ["chat"] : [])] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setTab(t as any)}
-                    className={`relative flex-1 py-2 rounded-xl text-[11px] font-semibold capitalize transition flex items-center justify-center gap-1 ${
-                      tab === t
-                        ? "bg-[#ff5c28] text-[#0b0d12] font-bold"
-                        : "bg-white/5 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {t === "chat" && <MessageSquare className="w-3 h-3" />}
-                    {t === "messages" ? "DMs" : t}
-                    {t === "friends" && friendRequests.length > 0 && (
-                      <span className="w-2 h-2 rounded-full bg-rose-500" />
-                    )}
-                    {t === "messages" && totalUnread > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-white text-[#0b0d12] text-[9px] font-bold">
-                        {totalUnread}
-                      </span>
-                    )}
-                  </button>
-                ))}
+              <div className="p-2.5 border-b border-white/[0.06] bg-[#0d111a]">
+                <div className="grid grid-flow-col auto-cols-fr gap-1 bg-[#07090e] p-1 rounded-2xl border border-white/[0.05]">
+                  {(["online", "friends", "messages", ...(roomCode ? ["chat"] : [])] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTab(t as any)}
+                      className={`relative py-2 rounded-xl text-[11px] font-bold capitalize transition flex items-center justify-center gap-1 ${
+                        tab === t ? "bg-[#ff5c28] text-[#0b0d12] shadow" : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {t === "messages" ? "Chats" : t === "chat" ? "Room" : t}
+                      {t === "friends" && friendRequests.length > 0 && (
+                        <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      )}
+                      {t === "messages" && totalUnread > 0 && (
+                        <span className="px-1.5 rounded-full bg-white text-[#0b0d12] text-[9px] font-bold">
+                          {totalUnread}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
-            {/* Search bar for Online / Friends */}
+            {/* Search */}
             {(tab === "online" || tab === "friends") && (
-              <div className="p-3 border-b border-white/5">
+              <div className="p-3 border-b border-white/[0.05]">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={query}
                     onChange={(e) => handleSearch(e.target.value)}
-                    placeholder="Search players by name..."
-                    className="w-full bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none transition"
+                    placeholder="Find a player by name..."
+                    className="w-full h-10 bg-[#07090e] border border-white/[0.08] focus:border-[#ff5c28] rounded-xl pl-9 pr-3 text-xs text-white outline-none transition"
                   />
                 </div>
               </div>
             )}
 
-            {/* Body */}
+            {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin">
               {tab === "messages" && activePeer ? (
                 <>
                   {activeThread.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs py-12 gap-2">
-                      <MessageCircle className="w-8 h-8 opacity-30" />
-                      <p>Start a conversation or send a game challenge!</p>
+                    <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs py-12 gap-2.5">
+                      <div className="w-12 h-12 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                        <MessageCircle className="w-6 h-6 opacity-40" />
+                      </div>
+                      <p>Say hi or tap the controller icon to challenge {activePeer.name}!</p>
                     </div>
                   )}
                   {activeThread.map((m) => {
@@ -265,10 +290,13 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                     if (m.type === "invite" && m.inviteMeta?.roomCode) {
                       return (
                         <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                          <div className="max-w-[85%] rounded-2xl border border-[#ff5c28]/40 bg-[#ff5c28]/15 p-3 space-y-2">
-                            <div className="flex items-center gap-2 text-xs font-bold text-white">
-                              <Gamepad2 className="w-4 h-4 text-[#ff5c28]" />
-                              <span>{m.inviteMeta.gameName || "Game Challenge"}</span>
+                          <div className="w-[84%] rounded-2xl border border-[#ff5c28]/40 bg-gradient-to-br from-[#ff5c28]/20 to-[#141a26] p-3.5 space-y-2.5 shadow-lg">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-2 text-xs font-bold text-white">
+                                <Gamepad2 className="w-4 h-4 text-[#ff5c28]" />
+                                {m.inviteMeta.gameName || "Game Challenge"}
+                              </span>
+                              <span className="text-[10px] font-mono text-slate-400">{fmtTime(m.createdAt)}</span>
                             </div>
                             <div className="text-[11px] text-slate-300">
                               Room <span className="font-mono font-bold text-white">{m.inviteMeta.roomCode}</span>
@@ -279,7 +307,7 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                                 const qs = m.inviteMeta?.gameId ? `?game=${m.inviteMeta.gameId}` : "";
                                 router.push(`/lobby/${m.inviteMeta?.roomCode}${qs}`);
                               }}
-                              className="w-full py-1.5 rounded-lg fumik-btn-primary text-[11px]"
+                              className="w-full py-2 rounded-xl fumik-btn-primary text-xs"
                             >
                               {isMine ? "Open Room" : "Accept & Join"}
                             </button>
@@ -288,17 +316,29 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                       );
                     }
                     return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                      <div key={m.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
                         <div
-                          className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                            isMine ? "bg-[#ff5c28] text-[#0b0d12] font-semibold" : "bg-white/10 text-slate-100"
+                          className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow ${
+                            isMine
+                              ? "bg-[#ff5c28] text-[#0b0d12] font-semibold rounded-br-sm"
+                              : "bg-[#171f2e] border border-white/[0.06] text-slate-100 rounded-bl-sm"
                           }`}
                         >
                           {m.text}
                         </div>
+                        <span className="text-[9px] text-slate-600 px-1 mt-0.5">{fmtTime(m.createdAt)}</span>
                       </div>
                     );
                   })}
+                  {isPeerTyping && (
+                    <div className="flex justify-start">
+                      <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-[#171f2e] border border-white/[0.06] flex gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:0.15s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:0.3s]" />
+                      </div>
+                    </div>
+                  )}
                   <div ref={dmEndRef} />
                 </>
               ) : tab === "messages" ? (
@@ -309,27 +349,28 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                     return (
                       <button
                         key={c.conversationId}
-                        onClick={() =>
-                          openDm({ userId: c.peerId, name: c.peerName, avatar: c.peerAvatar, isOnline })
-                        }
-                        className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 text-left transition"
+                        onClick={() => openDm({ userId: c.peerId, name: c.peerName, avatar: c.peerAvatar, isOnline })}
+                        className="w-full flex items-center gap-3 p-3 rounded-2xl bg-[#111622] hover:bg-[#182032] border border-white/[0.06] text-left transition"
                       >
                         <div className="relative shrink-0">
                           <img
                             src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${c.peerAvatar || "Atlas"}`}
                             alt=""
-                            className="w-9 h-9 rounded-lg bg-[#07090e]"
+                            className="w-11 h-11 rounded-xl bg-[#07090e]"
                           />
                           {isOnline && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#18d88b] border-2 border-[#0f131d]" />
+                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#18d88b] border-2 border-[#111622]" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{c.peerName}</div>
-                          <div className="text-[11px] text-slate-400 truncate">{c.lastMessage}</div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-white truncate">{c.peerName}</span>
+                            <span className="text-[10px] text-slate-500 shrink-0">{timeAgo(c.lastMessageAt)}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">{c.lastMessage}</div>
                         </div>
                         {unread > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#ff5c28] text-[#0b0d12] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#ff5c28] text-[#0b0d12] text-[10px] font-bold shrink-0">
                             {unread}
                           </span>
                         )}
@@ -337,26 +378,30 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                     );
                   })
                 ) : (
-                  <p className="text-center text-xs text-slate-500 py-10">
-                    No direct messages yet. Tap the chat icon next to any player to start messaging!
-                  </p>
+                  <div className="text-center text-xs text-slate-500 py-14 space-y-2">
+                    <MessageCircle className="w-8 h-8 mx-auto opacity-30" />
+                    <p>No conversations yet.</p>
+                    <p className="text-[11px] text-slate-600">Tap the message icon beside any player!</p>
+                  </div>
                 )
               ) : tab === "chat" ? (
                 <>
                   {chatMessages.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs py-12">
-                      <MessageSquare className="w-8 h-8 mb-2 opacity-30" />
-                      No messages yet. Say hi!
+                    <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs py-12 gap-2">
+                      <MessageSquare className="w-8 h-8 opacity-30" />
+                      Room chat is quiet. Break the ice!
                     </div>
                   )}
                   {chatMessages.map((m) => {
                     const isMine = m.playerId === userId;
                     return (
                       <div key={m.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
-                        <span className="text-[10px] text-slate-500 px-1 mb-0.5">{m.playerName}</span>
+                        <span className="text-[10px] text-slate-500 px-1 mb-0.5">{isMine ? "You" : m.playerName}</span>
                         <div
                           className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                            isMine ? "bg-[#ff5c28] text-[#0b0d12] font-semibold" : "bg-white/10 text-slate-100"
+                            isMine
+                              ? "bg-[#ff5c28] text-[#0b0d12] font-semibold rounded-br-sm"
+                              : "bg-[#171f2e] border border-white/[0.06] text-slate-100 rounded-bl-sm"
                           }`}
                         >
                           {m.message}
@@ -369,18 +414,15 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
               ) : query.trim().length >= 2 ? (
                 searchResults.length > 0 ? (
                   searchResults.map((u) => (
-                    <div
-                      key={u.userId}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5"
-                    >
+                    <div key={u.userId} className="flex items-center justify-between p-2.5 rounded-2xl bg-[#111622] border border-white/[0.06]">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
                           src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${u.avatar || "Atlas"}`}
                           alt=""
-                          className="w-8 h-8 rounded-lg bg-[#07090e] shrink-0"
+                          className="w-9 h-9 rounded-xl bg-[#07090e] shrink-0"
                         />
                         <div className="truncate">
-                          <div className="text-xs font-semibold text-white truncate">{u.name}</div>
+                          <div className="text-xs font-bold text-white truncate">{u.name}</div>
                           <div className={`text-[10px] ${u.isOnline ? "text-[#18d88b]" : "text-slate-500"}`}>
                             {u.isOnline ? "Online" : "Offline"}
                           </div>
@@ -388,19 +430,12 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                       </div>
                       <div className="flex items-center gap-1">
                         {!myIds.has(u.userId) && (
-                          <button
-                            onClick={() => openDm(u)}
-                            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300"
-                            title="Message"
-                          >
+                          <button onClick={() => openDm(u)} className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300" title="Message">
                             <MessageCircle className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {!friendIds.has(u.userId) && !myIds.has(u.userId) && (
-                          <button
-                            onClick={() => sendFriendRequest(u.userId)}
-                            className="p-2 rounded-lg bg-white/5 hover:bg-[#ff5c28] hover:text-[#0b0d12] text-slate-300 transition"
-                          >
+                          <button onClick={() => sendFriendRequest(u.userId)} className="p-2 rounded-xl bg-white/5 hover:bg-[#ff5c28] hover:text-[#0b0d12] text-slate-300 transition">
                             <UserPlus className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -413,43 +448,29 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
               ) : tab === "online" ? (
                 others.length > 0 ? (
                   others.map((u) => (
-                    <div
-                      key={u.userId}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5"
-                    >
+                    <div key={u.userId} className="flex items-center justify-between p-2.5 rounded-2xl bg-[#111622] border border-white/[0.06]">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="relative shrink-0">
                           <img
                             src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${u.avatar || "Atlas"}`}
                             alt=""
-                            className="w-8 h-8 rounded-lg bg-[#07090e]"
+                            className="w-9 h-9 rounded-xl bg-[#07090e]"
                           />
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#18d88b] border-2 border-[#0f131d]" />
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#18d88b] border-2 border-[#111622]" />
                         </div>
-                        <div className="text-xs font-semibold text-white truncate">{u.name}</div>
+                        <div className="text-xs font-bold text-white truncate">{u.name}</div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => openDm({ ...u, isOnline: true })}
-                          className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300"
-                          title="Message"
-                        >
+                        <button onClick={() => openDm({ ...u, isOnline: true })} className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300" title="Message">
                           <MessageCircle className="w-3.5 h-3.5" />
                         </button>
                         {!friendIds.has(u.userId) && (
-                          <button
-                            onClick={() => sendFriendRequest(u.userId)}
-                            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300"
-                            title="Add Friend"
-                          >
+                          <button onClick={() => sendFriendRequest(u.userId)} className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300" title="Add Friend">
                             <UserPlus className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {roomCode && (
-                          <button
-                            onClick={() => sendInvite(u.userId, roomCode, room?.currentGame || undefined)}
-                            className="px-2 py-1.5 rounded-lg fumik-btn-primary text-[10px] flex items-center gap-1"
-                          >
+                          <button onClick={() => sendInvite(u.userId, roomCode, room?.currentGame || undefined)} className="px-2.5 py-1.5 rounded-xl fumik-btn-primary text-[10px] flex items-center gap-1">
                             <Zap className="w-3 h-3" /> Invite
                           </button>
                         )}
@@ -457,34 +478,22 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                     </div>
                   ))
                 ) : (
-                  <p className="text-center text-xs text-slate-500 py-10">
-                    No other players online right now. Share a room link to invite friends!
+                  <p className="text-center text-xs text-slate-500 py-12">
+                    Just you online right now. Share a room link to invite friends!
                   </p>
                 )
               ) : (
                 <>
                   {friendRequests.length > 0 && (
                     <div className="space-y-1.5 pb-2">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5c28] px-1">
-                        Pending Requests
-                      </div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5c28] px-1">Pending Requests</div>
                       {friendRequests.map((r) => (
-                        <div
-                          key={r.userId}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#ff5c28]/10 border border-[#ff5c28]/25"
-                        >
+                        <div key={r.userId} className="flex items-center justify-between p-2.5 rounded-2xl bg-[#ff5c28]/10 border border-[#ff5c28]/25">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${r.avatar || "Atlas"}`}
-                              alt=""
-                              className="w-8 h-8 rounded-lg bg-[#07090e]"
-                            />
-                            <span className="text-xs font-semibold text-white truncate">{r.name}</span>
+                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${r.avatar || "Atlas"}`} alt="" className="w-9 h-9 rounded-xl bg-[#07090e]" />
+                            <span className="text-xs font-bold text-white truncate">{r.name}</span>
                           </div>
-                          <button
-                            onClick={() => acceptFriendRequest(r.userId)}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#18d88b] text-[#07110d] text-[11px] font-bold flex items-center gap-1"
-                          >
+                          <button onClick={() => acceptFriendRequest(r.userId)} className="px-2.5 py-1.5 rounded-xl bg-[#18d88b] text-[#07110d] text-[11px] font-bold flex items-center gap-1">
                             <Check className="w-3 h-3" /> Accept
                           </button>
                         </div>
@@ -494,36 +503,22 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
 
                   {friends.length > 0 ? (
                     friends.map((f) => (
-                      <div
-                        key={f.userId}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5"
-                      >
+                      <div key={f.userId} className="flex items-center justify-between p-2.5 rounded-2xl bg-[#111622] border border-white/[0.06]">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <img
-                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${f.avatar || "Atlas"}`}
-                            alt=""
-                            className="w-8 h-8 rounded-lg bg-[#07090e]"
-                          />
+                          <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${f.avatar || "Atlas"}`} alt="" className="w-9 h-9 rounded-xl bg-[#07090e]" />
                           <div className="truncate">
-                            <div className="text-xs font-semibold text-white truncate">{f.name}</div>
+                            <div className="text-xs font-bold text-white truncate">{f.name}</div>
                             <div className={`text-[10px] ${f.isOnline ? "text-[#18d88b]" : "text-slate-500"}`}>
                               {f.isOnline ? "Online" : "Offline"}
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => openDm(f)}
-                            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300"
-                            title="Message"
-                          >
+                          <button onClick={() => openDm(f)} className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300" title="Message">
                             <MessageCircle className="w-3.5 h-3.5" />
                           </button>
                           {f.isOnline && roomCode && (
-                            <button
-                              onClick={() => sendInvite(f.userId, roomCode, room?.currentGame || undefined)}
-                              className="px-2.5 py-1.5 rounded-lg fumik-btn-primary text-[10px]"
-                            >
+                            <button onClick={() => sendInvite(f.userId, roomCode, room?.currentGame || undefined)} className="px-2.5 py-1.5 rounded-xl fumik-btn-primary text-[10px]">
                               Invite
                             </button>
                           )}
@@ -531,17 +526,15 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                       </div>
                     ))
                   ) : (
-                    <p className="text-center text-xs text-slate-500 py-10">
-                      No friends added yet. Search by username above!
-                    </p>
+                    <p className="text-center text-xs text-slate-500 py-10">No friends added yet.</p>
                   )}
                 </>
               )}
             </div>
 
-            {/* DM Challenge Picker Popover */}
+            {/* DM Challenge Picker */}
             {tab === "messages" && activePeer && challengeOpen && (
-              <div className="p-3 border-t border-white/10 bg-[#0a0d14] grid grid-cols-2 gap-1.5">
+              <div className="p-3 border-t border-white/[0.08] bg-[#0f1420] grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto scrollbar-thin">
                 {MULTIPLAYER_GAMES.map((g) => (
                   <button
                     key={g.id}
@@ -554,13 +547,13 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
               </div>
             )}
 
-            {/* DM Input */}
+            {/* DM Composer */}
             {tab === "messages" && activePeer && (
-              <form onSubmit={submitDm} className="p-3 border-t border-white/10 flex gap-2 items-center">
+              <form onSubmit={submitDm} className="p-3 border-t border-white/[0.08] bg-[#0f1420] flex gap-2 items-center">
                 <button
                   type="button"
                   onClick={() => setChallengeOpen((o) => !o)}
-                  className={`p-2.5 rounded-xl border transition shrink-0 ${
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition shrink-0 ${
                     challengeOpen ? "bg-[#ff5c28] border-[#ff5c28] text-[#0b0d12]" : "fumik-btn-ghost"
                   }`}
                   title="Send game challenge"
@@ -578,17 +571,17 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                     }
                   }}
                   placeholder={`Message ${activePeer.name}...`}
-                  className="flex-1 bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl px-3.5 py-2.5 text-xs text-white outline-none transition"
+                  className="flex-1 h-10 bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl px-3.5 text-xs text-white outline-none transition"
                 />
-                <button type="submit" className="p-2.5 rounded-xl fumik-btn-primary shrink-0" aria-label="Send">
+                <button type="submit" className="w-10 h-10 rounded-xl fumik-btn-primary flex items-center justify-center shrink-0" aria-label="Send">
                   <Send className="w-4 h-4" />
                 </button>
               </form>
             )}
 
-            {/* Room Chat Quick Reactions + Input */}
+            {/* Room Chat Composer */}
             {tab === "chat" && (
-              <div className="border-t border-white/10">
+              <div className="border-t border-white/[0.08] bg-[#0f1420]">
                 <div className="px-3 pt-2.5 flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
                   {QUICK_REACTIONS.map((r) => (
                     <button
@@ -604,10 +597,10 @@ export default function SocialDrawer({ open, onClose, defaultTab = "online", roo
                   <input
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Type a message..."
-                    className="flex-1 bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl px-3.5 py-2.5 text-xs text-white outline-none transition"
+                    placeholder="Say something to the room..."
+                    className="flex-1 h-10 bg-[#07090e] border border-white/10 focus:border-[#ff5c28] rounded-xl px-3.5 text-xs text-white outline-none transition"
                   />
-                  <button type="submit" className="p-2.5 rounded-xl fumik-btn-primary" aria-label="Send">
+                  <button type="submit" className="w-10 h-10 rounded-xl fumik-btn-primary flex items-center justify-center" aria-label="Send">
                     <Send className="w-4 h-4" />
                   </button>
                 </form>

@@ -164,8 +164,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }
     setUserId(savedId);
     setSocialUserId(localStorage.getItem("fumik_social_id"));
+    socialIdRef.current = localStorage.getItem("fumik_social_id");
     setProfileName(localStorage.getItem("fumik_user_name") || "");
     setProfileAvatar(localStorage.getItem("fumik_user_avatar") || AVATARS[0]);
+    try {
+      const convCache = JSON.parse(localStorage.getItem("fumik_conv_cache") || "[]");
+      if (Array.isArray(convCache)) setConversations(convCache);
+      const dmCache = JSON.parse(localStorage.getItem("fumik_dm_cache") || "{}");
+      if (dmCache && typeof dmCache === "object") setDmMessagesByPeer(dmCache);
+    } catch {}
   }, []);
 
   // Presence WebSocket (auto-reconnect)
@@ -182,18 +189,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
         ws.onopen = () => {
           setIsPresenceConnected(true);
-          const savedName = localStorage.getItem("fumik_user_name");
+          const savedName = localStorage.getItem("fumik_user_name") || `Player_${userId.slice(-4).toUpperCase()}`;
           const savedAvatar = localStorage.getItem("fumik_user_avatar") || AVATARS[0];
-          if (savedName) {
-            ws.send(
-              JSON.stringify({
-                type: "presence:register",
-                username: savedName,
-                token: userId,
-                avatar: savedAvatar,
-              })
-            );
-          }
+          ws.send(
+            JSON.stringify({
+              type: "presence:register",
+              username: savedName,
+              token: userId,
+              avatar: savedAvatar,
+            })
+          );
         };
 
         ws.onmessage = (evt) => {
@@ -237,14 +242,32 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
               });
             } else if (msg.type === "dm:message" && msg.message) {
               const dm = msg.message as DirectMessage;
-              const meId = socialIdRef.current || localStorage.getItem("fumik_social_id");
-              const peerId = dm.senderId === meId ? dm.recipientId : dm.senderId;
+              const meId = socialIdRef.current || localStorage.getItem("fumik_social_id") || userId;
+              const isMine = dm.senderId === meId || dm.senderId === userId;
+              const peerId = isMine ? dm.recipientId : dm.senderId;
               setDmMessagesByPeer((prev) => {
                 const list = prev[peerId] || [];
                 if (list.some((x) => x.id === dm.id)) return prev;
-                return { ...prev, [peerId]: [...list, dm] };
+                const next = { ...prev, [peerId]: [...list, dm] };
+                try { localStorage.setItem("fumik_dm_cache", JSON.stringify(next)); } catch {}
+                return next;
               });
-              if (dm.senderId !== meId) {
+              // Immediately upsert conversation summary locally so chatted peers ALWAYS appear!
+              setConversations((prev) => {
+                const existing = prev.find((c) => c.peerId === peerId);
+                const summary: ConversationSummary = {
+                  conversationId: dm.conversationId,
+                  peerId,
+                  peerName: isMine ? (existing?.peerName || "Player") : (dm.senderName || existing?.peerName || "Player"),
+                  peerAvatar: isMine ? (existing?.peerAvatar || "Atlas") : (dm.senderAvatar || existing?.peerAvatar || "Atlas"),
+                  lastMessage: dm.type === "invite" ? `Challenge: ${dm.inviteMeta?.gameName || "Game"}` : dm.text,
+                  lastMessageAt: dm.createdAt,
+                };
+                const next = [summary, ...prev.filter((c) => c.peerId !== peerId)];
+                try { localStorage.setItem("fumik_conv_cache", JSON.stringify(next)); } catch {}
+                return next;
+              });
+              if (!isMine) {
                 setUnreadByPeer((prev) => ({ ...prev, [peerId]: (prev[peerId] || 0) + 1 }));
                 if (dm.type === "invite" && dm.inviteMeta?.roomCode) {
                   addNotice(`${dm.senderName || "Player"} challenged you to ${dm.inviteMeta.gameName || "a game"}!`, "invite", {
@@ -258,12 +281,23 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
               }
               ws.send(JSON.stringify({ type: "dm:conversations" }));
             } else if (msg.type === "dm:history" && msg.peerId) {
-              setDmMessagesByPeer((prev) => ({
-                ...prev,
-                [msg.peerId]: Array.isArray(msg.messages) ? msg.messages : [],
-              }));
+              setDmMessagesByPeer((prev) => {
+                const serverList = Array.isArray(msg.messages) ? msg.messages : [];
+                const merged = serverList.length >= (prev[msg.peerId]?.length || 0) ? serverList : prev[msg.peerId];
+                return { ...prev, [msg.peerId]: merged };
+              });
             } else if (msg.type === "dm:conversations") {
-              setConversations(Array.isArray(msg.conversations) ? msg.conversations : []);
+              const incoming: ConversationSummary[] = Array.isArray(msg.conversations) ? msg.conversations : [];
+              setConversations((prev) => {
+                const map = new Map<string, ConversationSummary>();
+                for (const c of prev) map.set(c.peerId, c);
+                for (const c of incoming) map.set(c.peerId, c);
+                const merged = Array.from(map.values()).sort(
+                  (a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+                );
+                try { localStorage.setItem("fumik_conv_cache", JSON.stringify(merged)); } catch {}
+                return merged;
+              });
             } else if (msg.type === "dm:typing" && msg.fromUserId) {
               const pid = String(msg.fromUserId);
               setTypingByPeer((prev) => ({ ...prev, [pid]: true }));

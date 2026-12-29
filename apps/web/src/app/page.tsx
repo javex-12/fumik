@@ -211,7 +211,7 @@ export default function HomePage() {
               <div className="font-display font-bold text-lg text-white">Fumik</div>
               <div className="text-[10px] text-[#8b95a7] flex items-center gap-1 mt-0.5">
                 <span className={`w-1.5 h-1.5 rounded-full ${isPresenceConnected ? "bg-[#18d88b]" : "bg-[#ff5c28] animate-pulse"}`} />
-                {isPresenceConnected ? `${onlineCount} live` : "Linking"}
+                {isPresenceConnected ? `${otherOnline.length} other${otherOnline.length === 1 ? "" : "s"} live` : "Linking"}
               </div>
             </div>
           </Link>
