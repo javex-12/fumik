@@ -581,6 +581,36 @@ export class GameRoom extends DurableObject<Env> {
         await this.handleGameInput(ws, userId, msg.data);
         break;
       }
+
+      case 'voice:join': {
+        this.broadcastEvent('voice:peer-joined', { userId, name: player?.name || 'Player' }, userId);
+        break;
+      }
+
+      case 'voice:leave': {
+        this.broadcastEvent('voice:peer-left', { userId }, userId);
+        break;
+      }
+
+      case 'voice:mute': {
+        this.broadcastEvent('voice:peer-mute', { userId, muted: Boolean(msg.muted) }, userId);
+        break;
+      }
+
+      case 'voice:signal': {
+        const targetId = String(msg.toUserId || '');
+        if (!targetId) break;
+        for (const [targetWs, uid] of this.sockets.entries()) {
+          if (uid === targetId) {
+            this.send(targetWs, {
+              type: 'game:event',
+              event: 'voice:signal',
+              payload: { fromUserId: userId, signal: msg.signal },
+            });
+          }
+        }
+        break;
+      }
     }
   }
 

@@ -45,9 +45,7 @@ export default function FumikGameShell({
               </Link>
             )}
 
-            <div className="w-7 h-7 rounded-lg bg-[#ff5c28] flex items-center justify-center shrink-0 hidden sm:flex">
-              <Gamepad2 className="w-4 h-4 text-[#0b0d12]" />
-            </div>
+            <img src="/icon.svg" alt="Fumik" className="w-7 h-7 rounded-lg shrink-0 hidden sm:block" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">

@@ -12,6 +12,7 @@ import FumikGameShell from "@/components/FumikGameShell";
 import GameArtwork from "@/components/GameArtwork";
 import PreGameModal from "@/components/PreGameModal";
 import WinCelebration from "@/components/WinCelebration";
+import VoiceBar from "@/components/VoiceBar";
 import ChessBoard from "@/components/games/ChessBoard";
 import Connect4Board from "@/components/games/Connect4Board";
 import CheckersBoard from "@/components/games/CheckersBoard";
@@ -190,6 +191,7 @@ export default function LobbyPage({ params }: { params: Promise<{ code: string }
       }
       rightSlot={
         <>
+          <VoiceBar />
           <button
             onClick={() => setRulesOpen(true)}
             className="w-9 h-9 rounded-xl fumik-btn-ghost flex items-center justify-center"

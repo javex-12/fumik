@@ -124,6 +124,10 @@ export type ClientRoomMessage =
   | { type: 'game:input'; data: any }
   | { type: 'game:rematch' }
   | { type: 'game:abort' }
+  | { type: 'voice:join' }
+  | { type: 'voice:leave' }
+  | { type: 'voice:mute'; muted: boolean }
+  | { type: 'voice:signal'; toUserId: string; signal: any }
   | { type: 'ping' };
 
 export type ServerRoomMessage =

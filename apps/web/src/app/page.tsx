@@ -206,9 +206,7 @@ export default function HomePage() {
       <aside className="hidden lg:flex flex-col w-20 xl:w-56 shrink-0 border-r border-white/[0.06] bg-[#0a0d14] sticky top-0 h-screen p-3 xl:p-4 justify-between">
         <div className="space-y-6">
           <Link href="/" className="flex items-center gap-2.5 px-1.5">
-            <div className="w-9 h-9 rounded-xl bg-[#ff5c28] flex items-center justify-center shrink-0 shadow-lg shadow-[#ff5c28]/25">
-              <Gamepad2 className="w-5 h-5 text-[#0b0d12]" />
-            </div>
+            <img src="/icon.svg" alt="Fumik" className="w-9 h-9 rounded-xl shrink-0 shadow-lg shadow-[#ff5c28]/20" />
             <div className="hidden xl:block leading-none">
               <div className="font-display font-bold text-lg text-white">Fumik</div>
               <div className="text-[10px] text-[#8b95a7] flex items-center gap-1 mt-0.5">
@@ -282,9 +280,7 @@ export default function HomePage() {
         {/* Compact App Top Bar */}
         <header className="sticky top-0 z-30 h-14 border-b border-white/[0.06] bg-[#07090e]/90 backdrop-blur-xl px-3.5 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 lg:hidden">
-            <div className="w-8 h-8 rounded-lg bg-[#ff5c28] flex items-center justify-center">
-              <Gamepad2 className="w-4 h-4 text-[#0b0d12]" />
-            </div>
+            <img src="/icon.svg" alt="Fumik" className="w-8 h-8 rounded-lg shrink-0" />
             <span className="font-display font-bold text-base">Fumik</span>
             <span className={`w-2 h-2 rounded-full ${isPresenceConnected ? "bg-[#18d88b]" : "bg-[#ff5c28] animate-pulse"}`} />
           </div>
