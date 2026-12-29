@@ -1,10 +1,36 @@
-export type GameStatus = 'lobby' | 'readying' | 'playing' | 'gameover';
+export type GameStatus = 'lobby' | 'playing' | 'gameover';
 
-export type Player = {
-  id: string;           // current socket id
-  userId: string;       // persistent unique id (from client)
-  name: string;         // display name (max 16 chars)
-  avatar: string;       // emoji avatar (picked on join)
+export type GameCategory = 'strategy' | 'party' | 'trivia' | 'arcade';
+
+export type MultiplayerGameId = 'chess' | 'connect4' | 'checkers' | 'scribble' | 'brain';
+
+export type GameType = MultiplayerGameId;
+
+export type ArcadeGameId = '2048' | 'hextris' | 'clumsy-bird';
+
+export interface GameMeta {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  category: GameCategory;
+  mode: 'multiplayer' | 'arcade';
+  minPlayers: number;
+  maxPlayers: number;
+  supportsBot?: boolean;
+  requiresAI?: boolean;
+  duration: string;
+  accent: string;
+  gradient: string;
+  emoji: string;
+  embedPath?: string;
+}
+
+export interface Player {
+  id: string;
+  userId: string;
+  name: string;
+  avatar: string;
   isHost: boolean;
   score: number;
   isReady: boolean;
@@ -13,37 +39,62 @@ export type Player = {
   difficulty?: 'easy' | 'medium' | 'hard';
 }
 
-export type GameType = 
-  | 'reflex' 
-  | 'brain' 
-  | 'ball' 
-  | 'scribble' 
-  | 'vote' 
-  | 'clicker' 
-  | 'memory' 
-  | 'tictactoe' 
-  | 'math' 
-  | 'emoji' 
-  | 'color';
-
-export type Room = {
+export interface Room {
   code: string;
   players: Player[];
-  currentGame: GameType | null;
+  currentGame: MultiplayerGameId | null;
   gameStatus: GameStatus;
   gameState: any;
   round: number;
-  leaderboard: { name: string; avatar: string; score: number }[];
-  createdAt: Date;
-  lastActivity: Date;
+  leaderboard: { userId: string; name: string; avatar: string; score: number }[];
+  createdAt: string;
+  lastActivity: string;
   adminId?: string;
 }
 
-export type Question = {
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  playerName: string;
+  avatar?: string;
+  message: string;
+  timestamp: string;
+  system?: boolean;
+}
+
+export interface Question {
   id: string;
   category: string;
   question: string;
-  options: string[]; // always 4
+  options: string[];
   correctIndex: number;
   difficulty: 'easy' | 'medium' | 'hard';
 }
+
+export interface OnlineUser {
+  userId: string;
+  name: string;
+  avatar: string;
+  isOnline?: boolean;
+}
+
+export type ClientRoomMessage =
+  | { type: 'room:join'; userId: string; name: string; avatar: string; isHost?: boolean; initialGame?: MultiplayerGameId }
+  | { type: 'room:leave' }
+  | { type: 'player:preferences'; niche: string; difficulty: 'easy' | 'medium' | 'hard' }
+  | { type: 'chat:send'; message: string }
+  | { type: 'game:select'; gameType: MultiplayerGameId }
+  | { type: 'game:start'; gameType?: MultiplayerGameId; options?: Record<string, any> }
+  | { type: 'game:input'; data: any }
+  | { type: 'game:rematch' }
+  | { type: 'game:abort' }
+  | { type: 'ping' };
+
+export type ServerRoomMessage =
+  | { type: 'room:state'; room: Room }
+  | { type: 'chat:message'; message: ChatMessage }
+  | { type: 'chat:history'; messages: ChatMessage[] }
+  | { type: 'game:event'; event: string; payload: any }
+  | { type: 'system:notice'; message: string; level?: 'info' | 'success' | 'error' }
+  | { type: 'error'; message: string }
+  | { type: 'pong' };

@@ -11,6 +11,7 @@
   "dependencies": {
     "@fumik/shared": "workspace:*",
     "buffer": "^6.0.3",
+    "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
     "events": "^3.3.0",
     "framer-motion": "^12.38.0",

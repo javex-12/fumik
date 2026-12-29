@@ -1,26 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { SocketProvider } from "@/lib/socket";
-import React from "react";
+import { RealtimeProvider } from "@/lib/realtime";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 
 export const metadata: Metadata = {
-  title: "FUMIK | Play, Chat & Link Up",
-  description: "The ultimate social gaming platform. Play 100+ games, video call, and chat with friends, video call, and chat with friends in real-time.",
+  title: "Fumik — Play Real Games Together",
+  description:
+    "Fast, browser-based multiplayer gaming lounge. Play Chess, Connect 4, Checkers, Canvas Scribble, Brain War, and instant arcade classics right inside Fumik.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#090b10",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="font-body bg-slate-950 text-white selection:bg-orange-500/30" suppressHydrationWarning>
-        <SocketProvider>
-          <div className="relative min-h-screen">
-            {children}
-          </div>
-        </SocketProvider>
+    <html
+      lang="en"
+      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-[#090b10] text-slate-50 antialiased selection:bg-emerald-500/30">
+        <RealtimeProvider>{children}</RealtimeProvider>
       </body>
     </html>
   );

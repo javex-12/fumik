@@ -1,309 +1,424 @@
 "use client";
 
-import { useSocket } from "@/lib/socket";
-import { motion, AnimatePresence } from "framer-motion";
-import BrainGame from "@/components/BrainGame";
-import ClickerGame from "@/components/ClickerGame";
-import ScribbleGame from "@/components/ScribbleGame";
-import GameReadyScreen from "@/components/GameReadyScreen";
-import ProfileModal from "@/components/ProfileModal";
-import * as Icons from "lucide-react";
-import clsx from "clsx";
-import { useState, useEffect, useRef, use } from "react";
-import { useRouter } from "next/navigation";
-import dynamic from 'next/dynamic';
-
-const CommunicationSuite = dynamic(() => import("@/components/CommunicationSuite"), { ssr: false });
-const NeuralNotifications = dynamic(() => import("@/components/NeuralNotifications"), { ssr: false });
+import { use, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { MULTIPLAYER_GAMES, getGameMeta } from "@fumik/shared/constants";
+import type { MultiplayerGameId } from "@fumik/shared/types";
+import { useRealtime } from "@/lib/realtime";
+import ToastCenter from "@/components/ToastCenter";
+import SocialDrawer from "@/components/SocialDrawer";
+import ChessBoard from "@/components/games/ChessBoard";
+import Connect4Board from "@/components/games/Connect4Board";
+import CheckersBoard from "@/components/games/CheckersBoard";
+import ScribbleCanvas from "@/components/games/ScribbleCanvas";
+import BrainWarView from "@/components/games/BrainWarView";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Crown,
+  MessageSquare,
+  Play,
+  Square,
+  Users,
+} from "lucide-react";
 
 export default function LobbyPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
-  const { room, socket, isConnected, userId, leaveRoom, abortGame } = useSocket();
-  const [isMounted, setIsMounted] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [linkTimeout, setLinkTimeout] = useState(false);
-  const [selectedGame, setSelectedGame] = useState<'brain' | 'clicker' | 'scribble'>('brain');
-  const router = useRouter();
-  const recoveryAttempted = useRef(false);
+  const searchParams = useSearchParams();
+  const initialGame = (searchParams.get("game") as MultiplayerGameId) || "chess";
 
-  useEffect(() => { setIsMounted(true); }, []);
+  const {
+    userId,
+    room,
+    isRoomConnected,
+    connectToRoom,
+    sendRoom,
+    leaveRoom,
+    lastGameEvent,
+    addNotice,
+    chatMessages,
+  } = useRealtime();
 
-  // Auto-recover: if we land here with no room (e.g. invite on mobile),
-  // emit room:get so the server rehydrates the room state.
+  const [socialOpen, setSocialOpen] = useState(false);
+  const [socialTab, setSocialTab] = useState<"online" | "friends" | "chat">("chat");
+  const [copied, setCopied] = useState(false);
+  const [chessMinutes, setChessMinutes] = useState(5);
+
   useEffect(() => {
-    if (!socket || !isConnected || room || recoveryAttempted.current) return;
-    recoveryAttempted.current = true;
-    const savedName = localStorage.getItem('fumik_user_name') || 'Legend';
-    const savedAvatar = localStorage.getItem('fumik_user_avatar') || 'default';
-    socket.emit('room:join', { code, name: savedName, avatar: savedAvatar, userId });
-  }, [socket, isConnected, room, code, userId]);
+    if (!userId) return;
+    connectToRoom(code, initialGame);
+  }, [userId, code, initialGame, connectToRoom]);
 
-  // Show an escape hatch after 8 seconds if still no room
-  useEffect(() => {
-    if (room) return;
-    const t = setTimeout(() => setLinkTimeout(true), 8000);
-    return () => clearTimeout(t);
-  }, [room]);
-
-  if (!isMounted || !room) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-8 text-center gap-6">
-        <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
-        <div className="text-white font-black uppercase tracking-widest text-lg animate-pulse">Linking Sector...</div>
-        {linkTimeout && (
-          <div className="space-y-3">
-            <p className="text-slate-500 text-xs uppercase tracking-widest">Sector not found or session expired.</p>
-            <button
-              onClick={() => router.push('/')}
-              className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all"
-            >
-              Return to Base
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  const renderGame = () => {
-    if (room.gameStatus === 'readying') return <GameReadyScreen />;
-    if (room.gameStatus === 'playing') {
-      if (room.currentGame === 'brain') return <BrainGame />;
-      if (room.currentGame === 'clicker') return <ClickerGame />;
-      if (room.currentGame === 'scribble') return <ScribbleGame />;
+  const copyInvite = async () => {
+    try {
+      const url = `${window.location.origin}/lobby/${code.toUpperCase()}?game=${room?.currentGame || initialGame}`;
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      addNotice("Invite link copied!", "success");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      addNotice("Could not copy link.", "error");
     }
-    return null;
   };
 
-  const gameView = renderGame();
-  
-  if (gameView) {
+  if (!room) {
     return (
-      <div className="h-screen w-screen overflow-hidden bg-slate-950 relative flex flex-col">
-        <NeuralNotifications />
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex gap-2">
-          <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 px-4 py-2 rounded-full flex items-center gap-4 shadow-2xl">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-              <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">
-              {room.currentGame === 'clicker' ? 'TAP SPEED RUN' : room.currentGame === 'scribble' ? 'SCRIBBLE SMASH' : 'BRAIN WAR'}
-              </span>
-            </div>
-            <div className="w-px h-4 bg-slate-800" />
-            <div className="flex gap-2">
-              {room.players.find(p => p.userId === userId)?.isHost && (
-                <button onClick={() => abortGame(code)} className="p-2 hover:bg-red-500/20 rounded-lg text-red-500 transition-colors" title="Abort Game"><Icons.Square className="w-4 h-4 fill-current" /></button>
-              )}
-              <button onClick={() => leaveRoom(code)} className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors" title="Leave Room"><Icons.LogOut className="w-4 h-4" /></button>
-            </div>
-          </div>
-        </div>
-        <div className="flex-1 relative overflow-hidden">{gameView}</div>
-        <CommunicationSuite />
+      <div className="min-h-screen bg-[#090b10] flex flex-col items-center justify-center p-6 text-center gap-4">
+        <ToastCenter />
+        <div className="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+        <div className="text-sm font-semibold text-slate-300">Connecting to room {code.toUpperCase()}...</div>
+        <button
+          onClick={leaveRoom}
+          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300"
+        >
+          Back to Library
+        </button>
       </div>
     );
   }
 
-  const me = room.players.find(p => p.userId === userId);
-  const isHost = me?.isHost;
+  const me = room.players.find((p) => p.userId === userId);
+  const isHost = Boolean(me?.isHost);
+  const activeMeta = getGameMeta(room.currentGame || initialGame);
+  const isPlaying = room.gameStatus === "playing" || room.gameStatus === "gameover";
+  const sendInput = (data: any) => sendRoom({ type: "game:input", data });
+  const rematch = () => sendRoom({ type: "game:rematch" });
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white font-body selection:bg-orange-500/30 relative p-4 sm:p-8 lg:p-12 overflow-y-auto">
-      <NeuralNotifications />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgba(249,115,22,0.05),transparent_50%)] pointer-events-none" />
-      <CommunicationSuite />
-      <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
-      
-      <div className="max-w-7xl mx-auto space-y-6 lg:space-y-12 relative z-10">
-        <header className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-900/40 backdrop-blur-xl p-4 sm:p-8 rounded-[1.5rem] sm:rounded-[2.5rem] border border-slate-800 shadow-2xl">
-          <div className="flex items-center gap-4 sm:gap-6 w-full sm:w-auto">
-            <button onClick={() => leaveRoom(code)} className="p-3 bg-slate-950 border border-slate-800 rounded-full hover:border-orange-500 transition-colors flex-shrink-0" title="Leave Room">
-              <Icons.ArrowLeft className="w-5 h-5 text-slate-400 group-hover:text-orange-500" />
+    <div className="min-h-screen bg-[#090b10] text-slate-50 flex flex-col">
+      <ToastCenter />
+      <SocialDrawer
+        open={socialOpen}
+        onClose={() => setSocialOpen(false)}
+        defaultTab={socialTab}
+        roomCode={room.code}
+      />
+
+      {/* Unified Game Frame Header */}
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#090b10]/90 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={leaveRoom}
+              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0"
+              title="Leave room"
+            >
+              <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="truncate">
-              <span className="text-[8px] font-black text-orange-500 uppercase tracking-[0.4em] block mb-1">Sector Control</span>
-              <h1 className="text-xl sm:text-3xl font-black tracking-tighter italic text-white leading-none">LOBBY // <span className="text-orange-500 font-mono tracking-widest">{room.code}</span></h1>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-xs sm:text-sm tracking-wider text-white">
+                  {room.code}
+                </span>
+                <span
+                  className={`w-2 h-2 rounded-full ${isRoomConnected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
+                />
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">
+                {activeMeta?.name || "Lobby"} • {room.players.filter((p) => p.isConnected).length} online
+              </div>
             </div>
           </div>
 
-          <button onClick={() => setIsProfileOpen(true)} className="flex items-center gap-3 bg-slate-950 border border-slate-800 p-1.5 pr-6 rounded-full hover:border-orange-500/50 transition-all w-full sm:w-auto">
-            <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-orange-500 bg-slate-900 flex-shrink-0">
-              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${me?.avatar || 'default'}`} className="w-full h-full object-cover" />
-            </div>
-            <div className="text-left truncate">
-              <div className="text-xs font-black text-white uppercase tracking-tight truncate max-w-[120px]">{me?.name}</div>
-              <div className="text-[8px] font-bold text-orange-500 uppercase">Rank: ELITE</div>
-            </div>
-          </button>
-        </header>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              onClick={copyInvite}
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{copied ? "Copied" : "Invite"}</span>
+            </button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
-          <div className="lg:col-span-8 space-y-6 lg:space-y-8">
-            <h3 className="text-xl font-black italic uppercase tracking-tight flex items-center gap-3 px-2">
-              <Icons.Users className="w-5 h-5 text-orange-500" /> Neural Crew <span className="text-slate-700 font-mono">/ {room.players.length}</span>
-            </h3>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {room.players.filter(p => p && p.userId).map((player) => (
-                <div key={player.userId} className={clsx("p-4 rounded-2xl border-2 flex items-center gap-4 transition-all relative overflow-hidden group", player.isConnected ? "bg-slate-900/60 border-slate-800" : "bg-slate-950/40 border-transparent opacity-30 grayscale")}>
-                  <div className="relative flex-shrink-0">
-                    <div className={clsx("w-12 h-12 rounded-xl overflow-hidden border-2", player.isHost ? "border-orange-500 shadow-lg shadow-orange-500/20" : "border-slate-700")}><img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${player.avatar || 'default'}`} className="w-full h-full object-cover" /></div>
-                    {player.isHost && <div className="absolute -top-1.5 -right-1.5 bg-orange-500 text-white p-1 rounded-md z-20 shadow-lg rotate-12"><Icons.Crown className="w-2.5 h-2.5" /></div>}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-black text-white text-sm uppercase tracking-tight truncate flex items-center gap-2">
-                      {player.name}
-                      {player.userId === userId && <span className="text-[7px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded-sm">YOU</span>}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 mt-1">
-                      <div className="flex items-center gap-1">
-                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
-                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{player.score} pts</span>
-                      </div>
-                      {player.niche && (
-                        <span className="px-2 py-0.5 bg-orange-500/10 border border-orange-500/20 rounded-md text-[7px] font-black text-orange-500 uppercase tracking-wider">
-                          {player.niche} ({player.difficulty || 'medium'})
-                        </span>
-                      )}
-                    </div>
-                  </div>
+            <button
+              onClick={() => {
+                setSocialTab("online");
+                setSocialOpen(true);
+              }}
+              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition"
+              title="Invite friends"
+            >
+              <Users className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => {
+                setSocialTab("chat");
+                setSocialOpen(true);
+              }}
+              className="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition"
+              title="Room chat"
+            >
+              <MessageSquare className="w-4 h-4" />
+              {chatMessages.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400" />
+              )}
+            </button>
+
+            {isPlaying && isHost && (
+              <button
+                onClick={() => sendRoom({ type: "game:abort" })}
+                className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition"
+                title="Back to lobby"
+              >
+                <Square className="w-4 h-4 fill-current" />
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8">
+        {isPlaying ? (
+          <div className="w-full">
+            {room.currentGame === "chess" && (
+              <ChessBoard
+                mode="online"
+                state={room.gameState}
+                players={room.players}
+                myUserId={userId}
+                onMove={(from, to, promotion) => sendInput({ action: "move", from, to, promotion })}
+                onAction={(action) => sendInput({ action })}
+                onRematch={rematch}
+              />
+            )}
+            {room.currentGame === "connect4" && (
+              <Connect4Board
+                mode="online"
+                state={room.gameState}
+                players={room.players}
+                myUserId={userId}
+                onDrop={(col) => sendInput({ col })}
+                onRematch={rematch}
+              />
+            )}
+            {room.currentGame === "checkers" && (
+              <CheckersBoard
+                state={room.gameState}
+                players={room.players}
+                myUserId={userId}
+                onMove={(fromR, fromC, toR, toC) => sendInput({ fromR, fromC, toR, toC })}
+                onRematch={rematch}
+              />
+            )}
+            {room.currentGame === "scribble" && (
+              <ScribbleCanvas
+                state={room.gameState}
+                players={room.players}
+                myUserId={userId}
+                isHost={isHost}
+                lastEvent={lastGameEvent}
+                onInput={sendInput}
+                onRematch={rematch}
+              />
+            )}
+            {room.currentGame === "brain" && (
+              <BrainWarView
+                state={room.gameState}
+                players={room.players}
+                myUserId={userId}
+                isHost={isHost}
+                onInput={sendInput}
+                onRematch={rematch}
+              />
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Players & Game Selector */}
+            <div className="lg:col-span-8 space-y-6">
+              <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base sm:text-lg font-bold">
+                    Players ({room.players.filter((p) => p.isConnected).length})
+                  </h2>
+                  <button
+                    onClick={copyInvite}
+                    className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                  >
+                    + Share invite link
+                  </button>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          <div className="lg:col-span-4">
-            <div className="bg-slate-900/60 backdrop-blur-xl rounded-[2rem] border border-slate-800 p-8 shadow-2xl flex flex-col items-center text-center space-y-6 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 blur-[60px] rounded-full" />
-              
-              {/* Game Selector Toggle for Host */}
-              {isHost && (
-                <div className="w-full flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 relative z-10">
-                  <button 
-                    onClick={() => setSelectedGame('brain')} 
-                    className={clsx(
-                      "flex-1 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all", 
-                      selectedGame === 'brain' ? "bg-orange-500 text-white shadow-lg" : "text-slate-500 hover:text-slate-300"
-                    )}
-                  >
-                    Brain War
-                  </button>
-                  <button 
-                    onClick={() => setSelectedGame('clicker')} 
-                    className={clsx(
-                      "flex-1 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all", 
-                      selectedGame === 'clicker' ? "bg-orange-500 text-white shadow-lg" : "text-slate-500 hover:text-slate-300"
-                    )}
-                  >
-                    Tap Speed
-                  </button>
-                  <button 
-                    onClick={() => setSelectedGame('scribble')} 
-                    className={clsx(
-                      "flex-1 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all", 
-                      selectedGame === 'scribble' ? "bg-orange-500 text-white shadow-lg" : "text-slate-500 hover:text-slate-300"
-                    )}
-                  >
-                    Scribble
-                  </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {room.players.map((p) => (
+                    <div
+                      key={p.userId}
+                      className={`flex items-center gap-3 p-3 rounded-2xl border ${
+                        p.isConnected
+                          ? "bg-white/[0.03] border-white/10"
+                          : "bg-black/20 border-transparent opacity-40"
+                      }`}
+                    >
+                      <div className="relative shrink-0">
+                        <img
+                          src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar || "Atlas"}`}
+                          alt=""
+                          className="w-11 h-11 rounded-xl bg-slate-900"
+                        />
+                        {p.isHost && (
+                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow">
+                            <Crown className="w-3 h-3" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
+                          {p.name}
+                          {p.userId === userId && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
+                              You
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {p.isHost ? "Host" : "Player"} • {p.score} pts
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Game Picker */}
+              <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <h2 className="text-base sm:text-lg font-bold">
+                  {isHost ? "Choose a Game" : "Selected Game"}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {MULTIPLAYER_GAMES.map((g) => {
+                    const selected = (room.currentGame || initialGame) === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        disabled={!isHost}
+                        onClick={() => sendRoom({ type: "game:select", gameType: g.id as MultiplayerGameId })}
+                        className={`p-4 rounded-2xl border text-left transition ${
+                          selected
+                            ? "bg-emerald-500/15 border-emerald-400"
+                            : "bg-white/[0.02] border-white/10 hover:border-white/25"
+                        } ${!isHost ? "cursor-default" : ""}`}
+                      >
+                        <div className="text-2xl mb-2">{g.emoji}</div>
+                        <div className="text-sm font-bold text-white">{g.name}</div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">{g.duration}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Launch Panel */}
+            <aside className="lg:col-span-4 surface-card rounded-3xl p-6 space-y-5">
+              <div className="text-center space-y-2">
+                <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl mx-auto">
+                  {activeMeta?.emoji || "🎮"}
+                </div>
+                <h3 className="text-xl font-bold">{activeMeta?.name || "Game"}</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">{activeMeta?.description}</p>
+              </div>
+
+              {room.currentGame === "chess" && isHost && (
+                <div className="space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Clock Time Control
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[
+                      { label: "1m", val: 1 },
+                      { label: "3m", val: 3 },
+                      { label: "5m", val: 5 },
+                      { label: "None", val: 0 },
+                    ].map((opt) => (
+                      <button
+                        key={opt.val}
+                        onClick={() => setChessMinutes(opt.val)}
+                        className={`py-2 rounded-xl text-xs font-bold transition ${
+                          chessMinutes === opt.val
+                            ? "bg-emerald-500 text-slate-950"
+                            : "bg-white/5 text-slate-300 hover:bg-white/10"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
-              <div className="w-20 h-20 bg-slate-950 rounded-3xl flex items-center justify-center border border-slate-800 shadow-2xl relative z-10">
-                {selectedGame === 'brain' ? (
-                  <Icons.Brain className="w-10 h-10 text-orange-500 animate-pulse" />
-                ) : (
-                  <Icons.Zap className="w-10 h-10 text-orange-500 animate-bounce" />
-                )}
-              </div>
-
-              <div className="space-y-2 relative z-10">
-                <h3 className="font-black text-white text-2xl italic uppercase tracking-tight">
-                  {selectedGame === 'brain' ? 'BRAIN WAR' : selectedGame === 'clicker' ? 'TAP SPEED RUN' : 'SCRIBBLE SMASH'}
-                </h3>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">
-                  {isHost ? "Ready to launch?" : "Waiting for host..."}
-                </p>
-              </div>
-              
-              {selectedGame === 'brain' ? (
-                /* Preferences selector for Brain War */
-                <div className="w-full bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-4 text-left z-10">
-                  <div className="text-[9px] font-black uppercase text-orange-500 tracking-wider">Your Game Preferences</div>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1">Category</label>
-                      <select 
-                        value={me?.niche || "mixed trivia"} 
-                        onChange={(e) => socket?.emit('player:preferences', { code: room.code, niche: e.target.value, difficulty: me?.difficulty || 'medium' })}
-                        className="w-full bg-slate-900 border border-slate-800 px-3 py-2.5 rounded-xl text-[10px] font-black text-white uppercase outline-none focus:border-orange-500"
-                      >
-                        <option value="mixed trivia">Mixed Trivia</option>
-                        <option value="science">Science & Space</option>
-                        <option value="history">History</option>
-                        <option value="geography">Geography</option>
-                        <option value="technology">Technology & Programming</option>
-                        <option value="pop culture">Pop Culture & Movies</option>
-                        <option value="literature">Literature</option>
-                        <option value="sports">Sports</option>
-                        <option value="art">Fine Arts</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1">Difficulty</label>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(['easy', 'medium', 'hard'] as const).map(d => (
-                          <button
-                            key={d}
-                            onClick={() => socket?.emit('player:preferences', { code: room.code, niche: me?.niche || 'mixed trivia', difficulty: d })}
-                            className={clsx(
-                              "py-2 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all",
-                              (me?.difficulty || 'medium') === d ? "bg-orange-500 text-white font-black" : "bg-slate-900 text-slate-500 border border-slate-800 hover:border-slate-700"
-                            )}
-                          >
-                            {d}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+              {room.currentGame === "brain" && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      Your Category Vote
+                    </label>
+                    <select
+                      value={me?.niche || "mixed trivia"}
+                      onChange={(e) =>
+                        sendRoom({
+                          type: "player:preferences",
+                          niche: e.target.value,
+                          difficulty: me?.difficulty || "medium",
+                        })
+                      }
+                      className="w-full bg-[#090b10] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
+                    >
+                      <option value="mixed trivia">Mixed Trivia</option>
+                      <option value="science">Science & Space</option>
+                      <option value="history">History</option>
+                      <option value="geography">Geography</option>
+                      <option value="technology">Technology</option>
+                      <option value="pop culture">Pop Culture</option>
+                      <option value="sports">Sports</option>
+                    </select>
                   </div>
-                </div>
-              ) : selectedGame === 'clicker' ? (
-                /* Clicker game description */
-                <div className="w-full bg-slate-950/60 p-5 rounded-2xl border border-slate-800 text-left z-10 space-y-2">
-                  <div className="text-[9px] font-black uppercase text-orange-500 tracking-wider">How to Play</div>
-                  <p className="text-[9px] font-medium text-slate-400 leading-relaxed uppercase">
-                    Tap the button as fast as you can! The player with the highest tap count when time runs out wins the round. Warm up those fingers!
-                  </p>
-                </div>
-              ) : (
-                /* Scribble game description */
-                <div className="w-full bg-slate-950/60 p-5 rounded-2xl border border-slate-800 text-left z-10 space-y-2">
-                  <div className="text-[9px] font-black uppercase text-orange-500 tracking-wider">How to Play</div>
-                  <p className="text-[9px] font-medium text-slate-400 leading-relaxed uppercase">
-                    One player draws using emojis, the rest guess the word! Score 100pts for guessing correctly. The drawer gets 50pts for each correct guess. Everyone takes turns drawing!
-                  </p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["easy", "medium", "hard"] as const).map((d) => (
+                      <button
+                        key={d}
+                        onClick={() =>
+                          sendRoom({
+                            type: "player:preferences",
+                            niche: me?.niche || "mixed trivia",
+                            difficulty: d,
+                          })
+                        }
+                        className={`py-1.5 rounded-lg text-[11px] font-bold capitalize ${
+                          (me?.difficulty || "medium") === d
+                            ? "bg-blue-500 text-white"
+                            : "bg-white/5 text-slate-400"
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {isHost ? (
-                <button 
-                  onClick={() => socket?.emit('game:start', { code: room.code, gameType: selectedGame })} 
-                  className="w-full bg-orange-600 hover:bg-orange-500 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-[0.2em] transition-all shadow-xl shadow-orange-600/20 active:scale-95 flex items-center justify-center gap-3 relative z-10"
+                <button
+                  onClick={() =>
+                    sendRoom({
+                      type: "game:start",
+                      gameType: room.currentGame || initialGame,
+                      options: room.currentGame === "chess" ? { timeControlMinutes: chessMinutes } : {},
+                    })
+                  }
+                  className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
                 >
-                  <Icons.PlayCircle className="w-5 h-5" />
-                  INITIATE
+                  <Play className="w-4 h-4 fill-current" /> Start Game
                 </button>
               ) : (
-                <div className="w-full p-6 rounded-2xl bg-slate-950/50 border border-slate-800 border-dashed relative z-10">
-                  <div className="w-6 h-6 border-2 border-orange-500/20 border-t-orange-500 rounded-full animate-spin mx-auto mb-3" />
-                  <p className="text-[9px] font-black text-slate-600 uppercase tracking-widest">Awaiting Host Selection...</p>
+                <div className="rounded-2xl bg-white/[0.03] border border-dashed border-white/15 p-4 text-center text-xs text-slate-400">
+                  Waiting for the host to start...
                 </div>
               )}
-            </div>
+            </aside>
           </div>
-        </div>
-      </div>
-    </main>
+        )}
+      </main>
+    </div>
   );
 }
